@@ -1,0 +1,23 @@
+name: Bug
+description: Something does not work as it should.
+type: Bug
+projects: ["oktoplus-ai/1"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: What you did, what you expected and what happened instead. Synthetic data only.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: The page, URL or file, and the browser or device.
