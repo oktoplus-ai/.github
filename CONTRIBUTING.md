@@ -13,6 +13,8 @@ requests carry the author's own name and never an AI attribution or co-author tr
 Every change ships with its tests. Never skip, delete or weaken a test, a lint rule, a type check or a security
 check to get a green result.
 
+Diagrams are Mermaid or D2, never ASCII art.
+
 Use synthetic data only. Never commit `.env` files, keys, tokens or real personal data.
 
 Work is planned on the [project board](https://github.com/orgs/oktoplus-ai/projects/1). Link the issue a pull
