@@ -13,5 +13,3 @@ uses its own; the files here apply only where none exists.
 
 Members see a fuller profile, with links to the plan, the design and the code, from the private
 `.github-private` repository.
-
-Change anything here through a pull request, like any other repository.
