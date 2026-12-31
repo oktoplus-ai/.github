@@ -1,1 +1,5 @@
 blank_issues_enabled: false
+contact_links:
+  - name: The plan
+    url: https://github.com/orgs/oktoplus-ai/projects/1
+    about: Every epic, feature, task and decision. Check it before you open a new issue.
