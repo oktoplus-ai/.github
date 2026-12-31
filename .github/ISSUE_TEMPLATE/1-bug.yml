@@ -1,5 +1,5 @@
 name: Bug
-description: Something does not work as it should.
+description: Something that does not work as it should
 type: Bug
 labels: ["bug"]
 projects: ["oktoplus-ai/1"]
