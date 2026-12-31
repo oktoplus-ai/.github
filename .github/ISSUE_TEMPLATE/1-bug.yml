@@ -4,17 +4,29 @@ type: Bug
 labels: ["bug"]
 projects: ["oktoplus-ai/1"]
 body:
-  - type: textarea
-    id: what
+  - type: markdown
     attributes:
-      label: What happens
-      description: What you did, what you expected and what happened instead. Synthetic data only.
-    validations:
-      required: true
+      value: One bug per issue. Use synthetic data only. Never attach real documents, personal data, tokens or passwords.
   - type: textarea
     id: steps
     attributes:
-      label: How to reproduce
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the home page in English
+        2. Move the electricity slider to the end
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead
+      description: Add a screenshot if it helps.
     validations:
       required: true
   - type: input
@@ -22,3 +34,5 @@ body:
     attributes:
       label: Where
       description: The page, URL or file, and the browser or device.
+    validations:
+      required: true
