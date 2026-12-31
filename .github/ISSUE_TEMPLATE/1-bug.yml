@@ -12,8 +12,8 @@ body:
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. Open the home page in English
-        2. Move the electricity slider to the end
+        1. Go to the page or run the command
+        2. Do the action that fails
     validations:
       required: true
   - type: textarea
