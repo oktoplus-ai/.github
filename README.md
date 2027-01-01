@@ -29,8 +29,9 @@ A repository that has its own file of the same name uses its own. The files here
 | [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) | How we treat each other, and how to report a problem |
 | [`.github/pull_request_template.md`](.github/pull_request_template.md) | The default pull request description |
 | [`.github/ISSUE_TEMPLATE/`](.github/ISSUE_TEMPLATE/) | The default issue forms |
-| [`.github/CODEOWNERS`](.github/CODEOWNERS) | Who reviews a change to this repository only |
+
+[`.github/CODEOWNERS`](.github/CODEOWNERS) is not inherited. It names who reviews a change to this repository.
 
 <br>
 
-<p align="center"><sub>Proprietary. Copyright &copy; 2026-2027 Carabane Partners SAS. All rights reserved. See <a href="LICENSE">LICENSE</a>.</sub></p>
+<p align="center"><sub>Proprietary. Copyright &copy; 2027 Carabane Partners SAS. All rights reserved. See <a href="LICENSE">LICENSE</a>.</sub></p>
