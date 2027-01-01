@@ -1,7 +1,8 @@
 # Contributing
 
 Our repositories are private and only members of the organization contribute to them. To report a vulnerability, see
-[`SECURITY.md`](SECURITY.md). For anything else, see [`SUPPORT.md`](SUPPORT.md). The rest of this page is for members.
+[`SECURITY.md`](SECURITY.md). For anything else, see [`SUPPORT.md`](SUPPORT.md). Everyone follows the [code of conduct](CODE_OF_CONDUCT.md). The rest of
+this page is for members.
 
 Each repository has its own `CLAUDE.md` with the rules for its code, and many have their own `CONTRIBUTING.md`.
 Read those first. These are the rules that apply everywhere.
