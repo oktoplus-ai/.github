@@ -1,5 +1,3 @@
-# Who reviews a change to this repository: the organisation profile, the default issue and pull request templates,
-# and the contributing and security policies every repository in oktoplus-ai inherits. GitHub asks them for a review
-# on every pull request. The "Protect main" ruleset does not require that review yet: with one code owner, the owner
-# could not merge their own pull requests.
+# Who reviews a change to this repository: the organization profile, the default issue and pull request templates,
+# and the contributing and security policies every repository in oktoplus-ai inherits.
 *                  @elias-ba
