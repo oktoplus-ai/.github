@@ -9,7 +9,7 @@
 <p align="center"><b>OktoPlus turns the energy bills African businesses already pay into financing for solar equipment.</b><br>This repository holds the organization's public profile and the defaults every repository inherits.</p>
 
 <p align="center">
-  <a href="https://oktoplus-ai.pages.dev"><b>Website</b></a>
+  <a href="https://okto-plus.ai"><b>Website</b></a>
   &nbsp;&middot;&nbsp;
   <a href="SECURITY.md"><b>Security</b></a>
   &nbsp;&middot;&nbsp;
