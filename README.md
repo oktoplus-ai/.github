@@ -6,7 +6,7 @@
   </picture>
 </p>
 
-<p align="center"><b>The energy bills African SMEs already pay, turned into financing for solar equipment.</b><br>This repository holds the organization's public profile and the defaults every repository inherits.</p>
+<p align="center"><b>OktoPlus turns the energy bills African businesses already pay into financing for solar equipment.</b><br>This repository holds the organization's public profile and the defaults every repository inherits.</p>
 
 <p align="center">
   <a href="https://oktoplus-ai.pages.dev"><b>Website</b></a>
@@ -32,4 +32,4 @@ A repository that has its own file of the same name uses its own. The files here
 
 <br>
 
-<p align="center"><sub>Copyright &copy; 2026 Carabane Partners SAS. All rights reserved.</sub></p>
+<p align="center"><sub>Proprietary. Copyright &copy; 2026 Carabane Partners SAS. All rights reserved.</sub></p>
