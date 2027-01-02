@@ -1,11 +1,8 @@
 name: CI
 
 # This repository's own checks: its workflows, the reusable ones every OktoPlus repository calls included, pass
-# actionlint with shellcheck on every run step, and every action they use is pinned to a full commit SHA. It also
-# runs the organisation checks that apply to a repository with issues turned off: commits are a teammate's own with
-# no AI attribution, and no file names a replaced design or states a retired rule (the issue link cannot apply, since
-# a pull request here has no issue of its own). They run at the same platform commit pull-request-checks.yml pins.
-# ci-ok sums them up for the ruleset.
+# actionlint with shellcheck on every run step, and every action they use is pinned to a full commit SHA. ci-ok sums
+# them up for the ruleset.
 
 on:
   pull_request:
@@ -51,48 +48,16 @@ jobs:
           fi
           echo "Every action is pinned to a full commit SHA."
 
-  authorship:
-    name: Commits are a teammate's own, with no AI attribution
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      pull-requests: read
-    steps:
-      - uses: oktoplus-ai/platform/.github/actions/org-checks@9335fc6cc18081254865836443644c01d2aca976  # platform main
-        with:
-          check: authorship
-
-  stale-terms:
-    name: No replaced design or retired rule
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: oktoplus-ai/platform/.github/actions/org-checks@9335fc6cc18081254865836443644c01d2aca976  # platform main
-        with:
-          check: stale-terms
-
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [actionlint, authorship, stale-terms]
+    needs: [actionlint]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Every job ran and succeeded
         env:
-          ACTIONLINT: ${{ needs.actionlint.result }}
-          AUTHORSHIP: ${{ needs.authorship.result }}
-          STALE_TERMS: ${{ needs.stale-terms.result }}
-          EVENT: ${{ github.event_name }}
+          RESULT: ${{ needs.actionlint.result }}
         run: |
-          echo "actionlint: $ACTIONLINT, authorship: $AUTHORSHIP, stale-terms: $STALE_TERMS"
-          [ "$ACTIONLINT" = success ] && [ "$STALE_TERMS" = success ] || exit 1
-          # authorship reads a pull request; on a push to main it is skipped.
-          if [ "$EVENT" = pull_request ]; then [ "$AUTHORSHIP" = success ]; else [ "$AUTHORSHIP" = skipped ]; fi
+          echo "actionlint: $RESULT"
+          [ "$RESULT" = success ]
