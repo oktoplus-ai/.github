@@ -73,7 +73,7 @@ jobs:
           permission-metadata: read
       - name: Fix what is mechanical and list the rest
         if: steps.ready.outputs.run == 'true'
-        uses: oktoplus-ai/platform/.github/actions/org-checks@bc5f6ba46bc3368c243ca9dcca729d911d32e7d3  # platform main
+        uses: oktoplus-ai/platform/.github/actions/org-checks@60df80db9a95aa1e42eff2ec97f72dc31c831b54  # platform main
         with:
           check: tracking
           token: ${{ steps.app.outputs.token || github.token }}
