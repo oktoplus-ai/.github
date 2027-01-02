@@ -5,9 +5,12 @@ when_to_use: An incident is over and needs writing up, "write the postmortem", "
 
 # Write a postmortem
 
-#1155 is the model (`gh issue view 1155`): the staging outage of 1 January 2027. Copy its shape. If
-`.github/ISSUE_TEMPLATE/` holds a postmortem template, use it. `docs/runbooks/incidents.md` says how to handle the
-incident itself; this skill starts once it is over.
+Staging is platform's, so a staging incident's postmortem is an issue in oktoplus-ai/platform, whatever repository
+the session is in. platform#1155 is the model (`gh issue view 1155 -R oktoplus-ai/platform`): the staging outage of
+1 January 2027. Copy its shape, and use platform's postmortem issue form if it has one.
+[Platform's docs/runbooks/incidents.md](https://github.com/oktoplus-ai/platform/blob/main/docs/runbooks/incidents.md) says how to handle the incident itself; this
+skill starts once it is over. An incident of another repository, such as the site, is written up the same way in
+that repository.
 
 1. **Gather the facts before writing.** The workflow runs and their logs (`gh run list`, `gh run view --log`),
    the merged pull requests around the start, Sentry, Grafana and the alert emails. Every time is UTC and every
@@ -24,7 +27,7 @@ incident itself; this skill starts once it is over.
    uncomfortable part once.
 4. **File the follow-ups** with the `write-issue` skill, each under its epic with the epic's Priority, and link them
    from the postmortem. Put the postmortem itself under the epic the incident belongs to.
-5. **Update where things stand.** `docs/now.md` gets one line linking the postmortem (`docs-upkeep`), and a
-   runbook that was wrong or missing is fixed in the same session.
+5. **Update where things stand.** The page of where the work stands (platform's docs/now.md) gets one line linking
+   the postmortem (`docs-upkeep`), and a runbook that was wrong or missing is fixed in the same session.
 
 Show the person the title and first paragraph before filing; the write-up goes out under their name.
