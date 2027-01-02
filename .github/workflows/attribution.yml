@@ -6,8 +6,8 @@ name: Attribution
 #
 #   uses: oktoplus-ai/.github/.github/workflows/attribution.yml@<commit>
 #
-# It reads the text GitHub put in the event with the guard's own patterns, through platform's
-# .github/actions/org-checks at the commit pinned below, and fails with the reason, which notifies the person who
+# It reads the text GitHub put in the event with the guard's own patterns, running the agents release this repository
+# carries (vendor/agents/org-checks/attribution_event.py) from main, and fails with the reason, which notifies the person who
 # wrote it. Text a bot account wrote is left alone. Nothing can stop a comment from being posted, so this is the
 # alarm, not a gate: the author sees a red run and edits the text, which reruns it. It calls no API, so the caller's
 # job grants contents read only.
@@ -26,6 +26,13 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: oktoplus-ai/platform/.github/actions/org-checks@9335fc6cc18081254865836443644c01d2aca976  # platform main
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          check: attribution
+          repository: oktoplus-ai/.github
+          ref: main
+          path: .org
+          persist-credentials: false
+      - name: Nothing in the event's text credits an AI
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: python3 -I .org/vendor/agents/org-checks/attribution_event.py "$EVENT_NAME" "$GITHUB_EVENT_PATH"

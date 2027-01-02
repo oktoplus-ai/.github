@@ -1,0 +1,242 @@
+{
+  "$comment": [
+    "The facts the docs own, which the plugins' skills, agents, references and output style point to and never restate. tests/test_references.py reads this file and fails when a plugin text matches a pattern, naming the owner to point to instead.",
+    "Why: a copied fact goes stale the day its owner changes, and an agent then acts on the copy. A skill keeps the steps and the checks; the owner keeps the facts.",
+    "repository: the repository whose paths a fact's owners are. tests/test_references.py checks each owner in oktoplus-ai/agents in its own CI, and each owner in a consumer when the verify action runs there, so a fact whose owner is a platform file is checked only in platform.",
+    "patterns are Python regular expressions, matched case-insensitive against the whole text, code spans included. Write each one for the wording a copy takes, so a bare pointer to the owner ('the rules in ADR 0005') passes.",
+    "kind 'status' runs the sentence check in test_references.py (an issue number or a replaced provider beside a word like 'until' or 'still'). kind 'copy-rules' fails a text that quotes two or more of the banned claims in rules/copy-rules.json, which is a copy of the list. owner is one path or a list of paths, all in the fact's repository.",
+    "Add a fact here when a review finds it copied into a plugin, with a caught example and an allowed one. Both lists run in the test."
+  ],
+  "facts": [
+    {
+      "fact": "Where work stands: in-flight issues, what the code still carries, what a replaced provider left",
+      "repository": "oktoplus-ai/platform",
+      "owner": [
+        "docs/now.md",
+        "docs/decisions.md"
+      ],
+      "kind": "status"
+    },
+    {
+      "fact": "The client copy rules: banned claims in both languages",
+      "repository": "oktoplus-ai/agents",
+      "owner": "rules/copy-rules.json",
+      "kind": "copy-rules"
+    },
+    {
+      "fact": "The ten invariants",
+      "repository": "oktoplus-ai/platform",
+      "owner": "CLAUDE.md",
+      "patterns": [
+        "never (?:holds?|moves?) (?:funds|money)",
+        "no code path (?:moves|holds|initiates) (?:money|funds)",
+        "decision is stored (?:exactly )?as received",
+        "facts are append-only",
+        "insert-only and hash-chained|hash-chained journal",
+        "never makes the credit decision"
+      ],
+      "caught": [
+        "Keep the invariants: no code path moves money; a bank's decision is stored as received."
+      ],
+      "allowed": [
+        "Keep the invariants of root `CLAUDE.md`, section Invariants."
+      ]
+    },
+    {
+      "fact": "The schema rules of the business database: keys, timestamps, foreign keys, constraints",
+      "repository": "oktoplus-ai/platform",
+      "owner": "backend/services/business/docs/architecture.md",
+      "patterns": [
+        "on delete (?:restrict|cascade)",
+        "every table has",
+        "status (?:and kind )?columns are",
+        "every foreign key (?:column )?has"
+      ],
+      "caught": [
+        "Every foreign key column has an index; foreign keys use `ON DELETE RESTRICT`."
+      ],
+      "allowed": [
+        "Follow the schema rules in `backend/services/business/docs/architecture.md`, Schema rules."
+      ]
+    },
+    {
+      "fact": "Row-level security: the settings a policy reads, the dossier policy, the restrictive supplier and insurer policy",
+      "repository": "oktoplus-ai/platform",
+      "owner": "docs/adr/0005-row-level-security.md",
+      "patterns": [
+        "app\\.(?:organization_id|user_id|subject|dossier_ids)",
+        "organization_id = org",
+        "enable and force"
+      ],
+      "caught": [
+        "The session sets `app.organization_id` and `app.dossier_ids` per transaction; ENABLE and FORCE cover every table."
+      ],
+      "allowed": [
+        "Tenant data gets the row-level security ADR 0005 describes, in the same migration."
+      ]
+    },
+    {
+      "fact": "Which tables refuse change in the database itself",
+      "repository": "oktoplus-ai/platform",
+      "owner": "backend/services/business/docs/architecture.md",
+      "patterns": [
+        "(?:facts|journal_entries|journal_heads|piece_versions|consents)`?,? (?:and |\\(|`)[^.\\n]{0,80}(?:append-only|insert-only|never updated)",
+        "only `?withdrawn_at`? may be set"
+      ],
+      "caught": [
+        "`facts` (append-only), `journal_entries` and `journal_heads` (insert-only)."
+      ],
+      "allowed": [
+        "A table that refuses change in the database only gets migrations that add."
+      ]
+    },
+    {
+      "fact": "The model providers and the identity provider, current and replaced",
+      "repository": "oktoplus-ai/platform",
+      "owner": [
+        "docs/adr/0035-claude-everywhere.md",
+        "docs/adr/0024-self-hosted-keycloak.md"
+      ],
+      "patterns": [
+        "\\bbedrock\\b",
+        "\\bmistral\\b",
+        "\\bauth0\\b",
+        "\\belevenlabs\\b",
+        "\\bvoyage\\b",
+        "claude everywhere",
+        "same claude models"
+      ],
+      "caught": [
+        "The backup route is the same Claude models through Amazon Bedrock."
+      ],
+      "allowed": [
+        "The model client module is the only way out to a model; ADR 0035 says which provider and which backup."
+      ]
+    },
+    {
+      "fact": "The roles and who may do what",
+      "repository": "oktoplus-ai/platform",
+      "owner": "docs/permissions/matrix.json",
+      "patterns": [
+        "\\b(?:fifteen|nineteen|\\d{2}) (?:narrow )?roles\\b",
+        "\\b(?:sme_owner|sme_manager|sme_viewer|bank_officer)\\b"
+      ],
+      "caught": [
+        "ADR 0032 plans fifteen narrow roles, among them `sme_owner` and `bank_officer`."
+      ],
+      "allowed": [
+        "Look the operation up in `docs/permissions/matrix.json`."
+      ]
+    },
+    {
+      "fact": "What the companion may say about itself, and the fixed answer to a direct question",
+      "repository": "oktoplus-ai/platform",
+      "owner": "docs/decisions.md",
+      "patterns": [
+        "une personne v[eé]rifie",
+        "l'[eé]quipe relit",
+        "as an ai\\b",
+        "assistant ia\\b",
+        "a person will check"
+      ],
+      "caught": [
+        "Flag « une personne vérifie » and \"a person will check\"."
+      ],
+      "allowed": [
+        "Flag every line that breaks the companion's self-description rule in `docs/decisions.md`."
+      ]
+    },
+    {
+      "fact": "The guardrails of the AI",
+      "repository": "oktoplus-ai/platform",
+      "owner": "docs/architecture/ai.md",
+      "patterns": [
+        "kill switch per skill",
+        "masking before any model",
+        "spend capped per tenant"
+      ],
+      "caught": [
+        "Guardrails: masking before any model, spend capped per tenant, kill switch per skill."
+      ],
+      "allowed": [
+        "Guardrails act on actions and replies, as `docs/architecture/ai.md`, Guardrails, lists them."
+      ]
+    },
+    {
+      "fact": "The contract conventions: errors, lists, idempotency, tickets",
+      "repository": "oktoplus-ai/platform",
+      "owner": "contracts/src/common.py",
+      "patterns": [
+        "problem\\+json",
+        "next_cursor",
+        "validation_failed",
+        "\\d+-second ticket"
+      ],
+      "caught": [
+        "Errors are `application/problem+json`; lists return `{\"items\", \"next_cursor\"}`."
+      ],
+      "allowed": [
+        "Reuse the error codes and conventions in `contracts/src/common.py`."
+      ]
+    },
+    {
+      "fact": "The brand: colours, typefaces, figures",
+      "repository": "oktoplus-ai/platform",
+      "owner": "docs/brand/BRAND.md",
+      "patterns": [
+        "plus jakarta sans",
+        "#[0-9a-f]{6}\\b",
+        "\\binter for body\\b"
+      ],
+      "caught": [
+        "Plus Jakarta Sans for headings, Inter for body, indigo #2433C9."
+      ],
+      "allowed": [
+        "Tokens from `docs/brand/tokens.json` and the rules of `docs/brand/BRAND.md`."
+      ]
+    },
+    {
+      "fact": "What a paid run costs and what it spent before",
+      "repository": "oktoplus-ai/platform",
+      "owner": "backend/services/assistant/docs/06-cross-cutting.md",
+      "patterns": [
+        "\\d+(?:\\.\\d+)? ?usd\\b"
+      ],
+      "caught": [
+        "An uncapped suite spent 118 USD in one night."
+      ],
+      "allowed": [
+        "Read the current caps in the workflow's env before quoting them."
+      ]
+    },
+    {
+      "fact": "Which paths need the code owner's review",
+      "repository": "oktoplus-ai/platform",
+      "owner": ".github/CODEOWNERS",
+      "patterns": [
+        "code.?owner[^.\\n]{0,40}`(?:infra|deploy|\\.github|identity)/`"
+      ],
+      "caught": [
+        "GitHub asks the code owner for `infra/`, `deploy/` and `.github/`."
+      ],
+      "allowed": [
+        "GitHub asks the code owner for every path `.github/CODEOWNERS` lists."
+      ]
+    },
+    {
+      "fact": "Team access and vendor seats",
+      "repository": "oktoplus-ai/platform",
+      "owner": "docs/runbooks/staging.md",
+      "patterns": [
+        "sentry seat",
+        "plan choice"
+      ],
+      "caught": [
+        "A Sentry seat depends on the plan choice."
+      ],
+      "allowed": [
+        "`docs/runbooks/staging.md`, \"A new engineer joins\", says who gives each account."
+      ]
+    }
+  ]
+}
