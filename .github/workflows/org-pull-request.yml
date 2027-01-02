@@ -14,7 +14,8 @@ name: Organisation checks
 #
 # Each job runs the checks from the oktoplus-ai/agents release carried here (vendor/agents/org-checks/), checked out
 # from main, so the checks, the guard patterns they import and the rules they read are one release, the same one every
-# repository's guard runs. It runs on pull_request, never pull_request_target, with a read-only token. The title and
+# repository's guard runs. The first job reads main's commit once and every other job checks out that commit, so one
+# run never mixes two releases when main moves while it runs. It runs on pull_request, never pull_request_target, with a read-only token. The title and
 # description are read when a job runs, and editing them runs it again.
 
 on:
@@ -32,8 +33,24 @@ env:
   ORG: ${{ github.workspace }}/.org/vendor/agents
 
 jobs:
+  release:
+    name: The commit of oktoplus-ai/.github every job runs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    outputs:
+      commit: ${{ steps.main.outputs.commit }}
+    steps:
+      - id: main
+        run: |
+          set -euo pipefail
+          commit="$(git ls-remote https://github.com/oktoplus-ai/.github refs/heads/main | cut -f1)"
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Could not read the commit of oktoplus-ai/.github main."; exit 1; }
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
   authorship:
     name: Commits are a teammate's own, with no AI attribution
+    needs: release
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -43,7 +60,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           repository: oktoplus-ai/.github
-          ref: main
+          ref: ${{ needs.release.outputs.commit }}
           path: .org
           persist-credentials: false
       - name: authorship
@@ -55,6 +72,7 @@ jobs:
 
   issue-link:
     name: The pull request names its issue
+    needs: release
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -65,7 +83,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           repository: oktoplus-ai/.github
-          ref: main
+          ref: ${{ needs.release.outputs.commit }}
           path: .org
           persist-credentials: false
       - name: issue link
@@ -77,6 +95,7 @@ jobs:
 
   stale-terms:
     name: No replaced design or retired rule
+    needs: release
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -89,7 +108,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           repository: oktoplus-ai/.github
-          ref: main
+          ref: ${{ needs.release.outputs.commit }}
           path: .org
           persist-credentials: false
       - name: stale terms
@@ -98,6 +117,7 @@ jobs:
 
   tracking-caller:
     name: The Tracking caller matches every repository's
+    needs: release
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -111,7 +131,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           repository: oktoplus-ai/.github
-          ref: main
+          ref: ${{ needs.release.outputs.commit }}
           path: .org
           persist-credentials: false
       - name: tracking caller
@@ -122,6 +142,7 @@ jobs:
 
   agents:
     name: The agent setup is the organisation's release, unchanged
+    needs: release
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -135,7 +156,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           repository: oktoplus-ai/.github
-          ref: main
+          ref: ${{ needs.release.outputs.commit }}
           path: .org
           persist-credentials: false
       - name: agent setup
