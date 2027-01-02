@@ -44,6 +44,7 @@
       "Read(**/id_dsa*)",
       "Read(**/credentials)",
       "Read(**/credentials.json)",
+      "Read(**/.credentials.json)",
       "Read(**/credentials.tfrc.json)",
       "Read(**/service-account*.json)",
       "Read(**/*.tfstate)",
