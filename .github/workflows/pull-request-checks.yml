@@ -1,0 +1,66 @@
+name: Organisation pull request checks
+
+# The pull request checks every OktoPlus repository runs, called from its own CI and pinned to a commit of this
+# repository:
+#
+#   uses: oktoplus-ai/.github/.github/workflows/pull-request-checks.yml@<commit>
+#
+# - authorship: every commit is a teammate's own, and nothing in the commits, title, description or branch credits
+#   an AI
+# - issue-link: the description names its issue with Closes, Fixes or Refs #N (Dependabot, and docs-only typo fixes
+#   that say `No issue: <reason>`, are exempt)
+# - stale-terms: no CLAUDE.md names a replaced design, and no file states a retired rule
+#
+# Each job runs platform's .github/actions/org-checks at the commit pinned below, so the check, the guard patterns it
+# imports and the copy rules come from one reviewed commit of platform, and a pull request never judges itself with
+# its own copy of them. The caller's job grants the token: contents, pull-requests and issues read. It runs on
+# pull_request, never pull_request_target: the checks need nothing a fork's read-only token lacks. The title and
+# description are read when the job runs, so after editing them, re-run the failed job.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  authorship:
+    name: Commits are a teammate's own, with no AI attribution
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: oktoplus-ai/platform/.github/actions/org-checks@bc5f6ba46bc3368c243ca9dcca729d911d32e7d3  # platform main
+        with:
+          check: authorship
+
+  issue-link:
+    name: The pull request names its issue
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+    steps:
+      - uses: oktoplus-ai/platform/.github/actions/org-checks@bc5f6ba46bc3368c243ca9dcca729d911d32e7d3  # platform main
+        with:
+          check: issue-link
+
+  stale-terms:
+    name: No replaced design or retired rule
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oktoplus-ai/platform/.github/actions/org-checks@bc5f6ba46bc3368c243ca9dcca729d911d32e7d3  # platform main
+        with:
+          check: stale-terms

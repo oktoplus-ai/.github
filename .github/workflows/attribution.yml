@@ -1,0 +1,31 @@
+name: Attribution
+
+# Nothing published on a repository under a person's name credits an AI. Every OktoPlus repository calls this from a
+# workflow of its own, on the events people write on (issues, comments, reviews, review comments, releases,
+# discussions, and a pull request's edited title or description), pinned to a commit of this repository:
+#
+#   uses: oktoplus-ai/.github/.github/workflows/attribution.yml@<commit>
+#
+# It reads the text GitHub put in the event with the guard's own patterns, through platform's
+# .github/actions/org-checks at the commit pinned below, and fails with the reason, which notifies the person who
+# wrote it. Text a bot account wrote is left alone. Nothing can stop a comment from being posted, so this is the
+# alarm, not a gate: the author sees a red run and edits the text, which reruns it. It calls no API, so the caller's
+# job grants contents read only.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  attribution:
+    name: Nothing credits an AI
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: oktoplus-ai/platform/.github/actions/org-checks@bc5f6ba46bc3368c243ca9dcca729d911d32e7d3  # platform main
+        with:
+          check: attribution

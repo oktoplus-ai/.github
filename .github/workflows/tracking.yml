@@ -1,0 +1,79 @@
+name: Tracking
+
+# Holds the plan to platform's docs/tracking.md ("The Tracking check") across every repository. Each repository that
+# has issues calls this from its own tracking.yml on its issue events, pinned to a commit of this repository, and
+# platform also calls it once a day:
+#
+#   on:
+#     issues:
+#       types: [opened, edited, closed, reopened, labeled, unlabeled, typed, untyped, transferred]
+#   concurrency: { group: tracking, cancel-in-progress: false, queue: max }
+#   jobs:
+#     tracking:
+#       if: >-
+#         github.ref == 'refs/heads/main' &&
+#         !contains(github.event.issue.labels.*.name, 'tracking-integrity') &&
+#         github.event.sender.login != 'oktoplus-tracking[bot]'
+#       uses: oktoplus-ai/.github/.github/workflows/tracking.yml@<commit>
+#       permissions: { contents: read, issues: write }
+#
+# Never pass `secrets: inherit`: the key reaches this workflow from the `tracking` environment its job names, and
+# nothing else of the caller's should.
+#
+# Every run reads every open issue of every repository with issues and every item of the org project, fixes what has
+# one right answer and lists the rest in one pinned issue in platform (platform's .github/scripts/tracking_integrity.py,
+# run through its .github/actions/org-checks at the commit pinned below).
+#
+# Token. An org project cannot be read or written with a workflow's own token, so the job mints an installation token
+# of the `OktoPlus tracking` GitHub App, installed on every repository. Its key is the only secret of the calling
+# repository's `tracking` environment, limited to main, and its client ID the repository variable
+# TRACKING_APP_CLIENT_ID (platform's infra/github/README.md, "The tracking app"). Until a repository has them, a run
+# from platform uses its own token and says in the pinned issue that it could not read the project; a run from any
+# other repository skips with a notice, because its own token cannot reach platform's pinned issue.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  tracking:
+    name: The plan follows docs/tracking.md
+    runs-on: ubuntu-24.04
+    environment: tracking
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write   # the pinned issue, when platform runs without the app
+    steps:
+      - name: A repository other than platform runs only with the tracking app
+        id: ready
+        env:
+          CLIENT_ID: ${{ vars.TRACKING_APP_CLIENT_ID }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ -n "$CLIENT_ID" ] || [ "$REPO" = oktoplus-ai/platform ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::$REPO has no TRACKING_APP_CLIENT_ID yet, so its issues wait for platform's daily run."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: A token for the project and the issues
+        id: app
+        if: steps.ready.outputs.run == 'true' && vars.TRACKING_APP_CLIENT_ID != ''
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e  # v3.5.0
+        with:
+          client-id: ${{ vars.TRACKING_APP_CLIENT_ID }}
+          private-key: ${{ secrets.TRACKING_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          permission-organization-projects: write
+          permission-issues: write
+          permission-pull-requests: read
+          permission-metadata: read
+      - name: Fix what is mechanical and list the rest
+        if: steps.ready.outputs.run == 'true'
+        uses: oktoplus-ai/platform/.github/actions/org-checks@bc5f6ba46bc3368c243ca9dcca729d911d32e7d3  # platform main
+        with:
+          check: tracking
+          token: ${{ steps.app.outputs.token || github.token }}
