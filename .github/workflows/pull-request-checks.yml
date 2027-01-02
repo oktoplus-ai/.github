@@ -34,7 +34,7 @@ jobs:
       contents: read
       pull-requests: read
     steps:
-      - uses: oktoplus-ai/platform/.github/actions/org-checks@f4cd24eb58c496126affa344f8a8f768dcf97f38  # platform main
+      - uses: oktoplus-ai/platform/.github/actions/org-checks@9335fc6cc18081254865836443644c01d2aca976  # platform main
         with:
           check: authorship
 
@@ -48,7 +48,7 @@ jobs:
       pull-requests: read
       issues: read
     steps:
-      - uses: oktoplus-ai/platform/.github/actions/org-checks@f4cd24eb58c496126affa344f8a8f768dcf97f38  # platform main
+      - uses: oktoplus-ai/platform/.github/actions/org-checks@9335fc6cc18081254865836443644c01d2aca976  # platform main
         with:
           check: issue-link
 
@@ -62,7 +62,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: oktoplus-ai/platform/.github/actions/org-checks@f4cd24eb58c496126affa344f8a8f768dcf97f38  # platform main
+      - uses: oktoplus-ai/platform/.github/actions/org-checks@9335fc6cc18081254865836443644c01d2aca976  # platform main
         with:
           check: stale-terms
 
@@ -77,6 +77,6 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: .github/workflows
-      - uses: oktoplus-ai/platform/.github/actions/org-checks@f4cd24eb58c496126affa344f8a8f768dcf97f38  # platform main
+      - uses: oktoplus-ai/platform/.github/actions/org-checks@9335fc6cc18081254865836443644c01d2aca976  # platform main
         with:
           check: tracking-caller
