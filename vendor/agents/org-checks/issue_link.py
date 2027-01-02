@@ -33,6 +33,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from annotations import error as annotate
+from annotations import plain
 from exempt_bots import exempt_bot
 
 COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
@@ -189,7 +191,7 @@ def main(argv: list[str]) -> int:
         print("usage: issue_link.py <owner/repo> <pull request number>", file=sys.stderr)
         return 2
     verdict = check(gh_api, argv[1], int(argv[2]))
-    print(verdict.reason if verdict.ok else f"::error::{verdict.reason}")
+    print(plain(verdict.reason) if verdict.ok else annotate(verdict.reason))
     return 0 if verdict.ok else 1
 
 

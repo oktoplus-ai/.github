@@ -27,6 +27,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from annotations import error as annotate
 from authorship import guard  # the guard, loaded from the plugin the same way authorship.py does
 
 # For each event, the object that holds the text and the fields a person wrote in it.
@@ -82,7 +83,7 @@ def main(argv: list[str]) -> int:
     event = json.loads(Path(argv[2]).read_text())
     found = problems(argv[1], event if isinstance(event, dict) else {})
     for p in found:
-        print(f"::error::{p}")
+        print(annotate(p))
     if found:
         print(
             "Nothing published under a person's name credits an AI (CLAUDE.md). Edit the text to remove the "
