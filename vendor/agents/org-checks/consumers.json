@@ -1,0 +1,26 @@
+{
+  "$comment": "The plugins each repository that carries the agent setup loads. Every repository of the organisation but agents carries it: the organisation's required workflow refuses a pull request in one that does not. The release workflow bumps oktoplus-ai/.github first, whose copy the organisation checks run from, then every other repository with a vendor/agents/ folder, and fails the bump of one not listed here. A new repository is added here before its first copy.",
+  "repositories": {
+    "oktoplus-ai/platform": {
+      "plugins": [
+        "oktoplus",
+        "oktoplus-platform"
+      ]
+    },
+    "oktoplus-ai/marketing": {
+      "plugins": [
+        "oktoplus"
+      ]
+    },
+    "oktoplus-ai/.github": {
+      "plugins": [
+        "oktoplus"
+      ]
+    },
+    "oktoplus-ai/.github-private": {
+      "plugins": [
+        "oktoplus"
+      ]
+    }
+  }
+}

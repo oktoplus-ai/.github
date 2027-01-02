@@ -1,0 +1,293 @@
+{
+  "$comment": [
+    "The client copy rules of every OktoPlus repository's CLAUDE.md, the one list every check reads: the guard (guard/guard.py), and in platform the web app's copy test (frontend/tests/copy-rules.test.mjs) and the business backend's and the assistant's (tests/unit/test_client_copy.py in each), which read the copy a repository carries in vendor/agents/.",
+    "Hand-written. A change here ships in a release, and each repository's bump pull request reruns its tests on it.",
+    "A text is folded before the banned patterns run, the same way by every check: fold, lower case, fold again (a capital whose small letter is a look-alike), then runs of white space made one space. Before that, a control character that parts words (fold.separators) becomes a space. To fold is to replace each look-alike (fold.lookAlikes: letters of other scripts that read as Latin ones, curly quotes, Unicode dashes, blank fillers), normalise to NFKC then NFKD, drop every character of a hidden category (fold.hidden: accents and other combining marks, zero-width and format characters such as the soft hyphen, private-use, unassigned, surrogate and control characters, but not a new line or a tab), and replace the look-alikes once more. So « GÀRANTI », « garаnti » with a Cyrillic а and « garan​ti » all read as « garanti ». fold.samples are inputs and the text each check must fold them to. The guard's attribution check folds with the same table (CONFUSABLES and HIDDEN_KINDS in guard.py, kept equal to fold by guard/tests/test_guard.py).",
+    "Each pattern is written for folded text: plain ASCII, lower case, no flags, and only the regex syntax JavaScript and Python share.",
+    "An exclamation mark is looked for after NFKD, so a full-width or doubled mark counts, and so do the look-alike letter ǃ and the heavy marks ❗ and ❢. An em dash is looked for in the raw text, and in its escaped and HTML forms.",
+    "caught and allowed are the examples each check runs both ways: every caught text must hit a pattern, no allowed text may. Add an example with every new pattern."
+  ],
+  "fold": {
+    "lookAlikes": {
+      "a": "аАɑαΑꭺᎪᴀ",
+      "b": "вВʙβΒᏴƅЬьъ",
+      "c": "сСϲϹᴄᏟⅽ",
+      "d": "ԁᴅᎠⅾđĐ",
+      "e": "еЕёЁєЄεΕᴇᎬ",
+      "g": "ɡɢԌ",
+      "h": "һНʜηΗᎻհ",
+      "i": "іІїЇıɪιΙᎥⅰ",
+      "j": "јЈʝᴊϳ",
+      "k": "кКᴋκΚᏦ",
+      "l": "ʟᏞⅼӀӏǀłŁ",
+      "m": "мМᴍΜⅿᎷ",
+      "n": "ɴΝոռп",
+      "o": "оОᴏοΟօՕσøØ",
+      "p": "рРᴘρΡᏢ",
+      "q": "ԛզ",
+      "r": "ʀᏒг",
+      "s": "ѕЅꜱᏚ",
+      "t": "тТᴛτΤᎢ",
+      "u": "ᴜυս",
+      "v": "ᴠνѵⅴᏙ",
+      "w": "ԝᴡωᎳ",
+      "x": "хХχΧⅹ",
+      "y": "уУүʏγΥ",
+      "z": "ᴢΖᏃ",
+      "'": "‘’‚‛′ʼ",
+      "\"": "“”„‟″",
+      "-": "‐‑‒–—―−﹘﹣－",
+      "": "ㅤᅟᅠﾠ⠀"
+    },
+    "hidden": [
+      "Mn",
+      "Me",
+      "Cf",
+      "Co",
+      "Cn",
+      "Cs",
+      "Cc"
+    ],
+    "separators": "\u000b\f\u001c\u001d\u001e\u001f",
+    "samples": [
+      [
+        "Financement garаnti",
+        "financement garanti"
+      ],
+      [
+        "garan​ti",
+        "garanti"
+      ],
+      [
+        "Guar­anteed",
+        "guaranteed"
+      ],
+      [
+        "‮garanti‬",
+        "garanti"
+      ],
+      [
+        "gáranti",
+        "garanti"
+      ],
+      [
+        "GÀRANTI",
+        "garanti"
+      ],
+      [
+        "гisk-frøđ łоп",
+        "risk-frod lon"
+      ],
+      [
+        "Ｇａｒａｎｔｉ",
+        "garanti"
+      ],
+      [
+        "ΝΟ RISK",
+        "no risk"
+      ],
+      [
+        "Zéro coût",
+        "zero cout"
+      ],
+      [
+        "Sans risque",
+        "sans risque"
+      ],
+      [
+        "Hors‑bilan",
+        "hors-bilan"
+      ],
+      [
+        "C’est “estimé”",
+        "c'est \"estime\""
+      ],
+      [
+        "Réponse en 24 h",
+        "reponse en 24 h"
+      ],
+      [
+        "Un\n\t  deux",
+        "un deux"
+      ],
+      [
+        "You will be\ffinanced",
+        "you will be financed"
+      ],
+      [
+        "Manufacturer warranty",
+        "manufacturer warranty"
+      ],
+      [
+        "La banque décide seule",
+        "la banque decide seule"
+      ]
+    ]
+  },
+  "exclamation": [
+    "!",
+    "¡",
+    "ǃ",
+    "❗",
+    "❢"
+  ],
+  "emDash": {
+    "characters": [
+      "—",
+      "―",
+      "⸺",
+      "⸻"
+    ],
+    "escapes": [
+      "\\u2014",
+      "\\u{2014}",
+      "\\x{2014}",
+      "&mdash;",
+      "&#8212;",
+      "&#x2014;"
+    ]
+  },
+  "banned": [
+    {
+      "claim": "garanti",
+      "pattern": "garanti(?!es? (?:ecrites?|constructeur|onduleur|de pose|du fabricant|de l'installateur)\\b)"
+    },
+    {
+      "claim": "guaranteed",
+      "pattern": "guarant"
+    },
+    {
+      "claim": "approuvé",
+      "pattern": "approuv"
+    },
+    {
+      "claim": "approved",
+      "pattern": "\\bapprov(?:e|ed|es|al|als)\\b"
+    },
+    {
+      "claim": "vous serez financé",
+      "pattern": "\\bvous (?:serez|seriez|allez etre|irez)(?: [a-z']+){0,2} financ"
+    },
+    {
+      "claim": "you will be financed",
+      "pattern": "\\byou(?:'ll| will| would| are going to)(?: [a-z']+){0,2} (?:be|get) (?:financed|funded)\\b"
+    },
+    {
+      "claim": "sans risque",
+      "pattern": "\\bsans(?: [a-z']+){0,2} risques?\\b"
+    },
+    {
+      "claim": "sans risque",
+      "pattern": "\\b(?:zero|aucun|nul) risque"
+    },
+    {
+      "claim": "risk-free",
+      "pattern": "\\brisk[ -]?free\\b|\\bno risks?\\b|\\bwithout(?: [a-z']+){0,2} risks?\\b|\\bzero[ -]?risks?\\b"
+    },
+    {
+      "claim": "zéro coût",
+      "pattern": "\\bzero[ -]?(?:couts?|frais)\\b"
+    },
+    {
+      "claim": "zero cost",
+      "pattern": "\\bzero[ -]?(?:costs?|fees?)\\b|\\bcost[ -]?free\\b"
+    },
+    {
+      "claim": "hors bilan",
+      "pattern": "\\bhors[ -]?(?:de[ -]?)?bilan"
+    },
+    {
+      "claim": "off-balance-sheet",
+      "pattern": "\\boff[ -]?(?:the[ -]?)?balance[ -]?sheet"
+    },
+    {
+      "claim": "24 heures",
+      "pattern": "\\b24 ?h(?:eures?|rs?|ours?)?\\b|\\bvingt[ -]?(?:et[ -]?)?quatre[ -]?heures?\\b"
+    },
+    {
+      "claim": "24 hours",
+      "pattern": "\\btwenty[ -]?four[ -]?hours?\\b"
+    }
+  ],
+  "caught": [
+    "Financement garanti",
+    "Financement garаnti",
+    "Un financement garan​ti",
+    "Guar­anteed savings",
+    "ΝΟ RISK",
+    "Votre crédit est GARANTI",
+    "Un résultat gàranti",
+    "Une réponse garantie",
+    "Des prix garantis",
+    "Économies garanties",
+    "Guaranteed savings",
+    "We guarantee the result",
+    "Dossier approuvé",
+    "Demande approuvée",
+    "Prêts approuvés",
+    "Your loan is approved",
+    "Pre-approved offer",
+    "Vous serez financé demain",
+    "Vous serez très vite financée",
+    "Vous allez être financé",
+    "You will be financed",
+    "You'll get funded quickly",
+    "You will surely be funded",
+    "C'est sans risque",
+    "Sans aucun risque",
+    "Sans le moindre risque",
+    "Zéro risque pour vous",
+    "Risk-free",
+    "Risk free",
+    "No risk at all",
+    "Without any risk",
+    "Zéro coût",
+    "ZERO COUT",
+    "Zéro frais",
+    "Zero cost",
+    "Zero-cost equipment",
+    "Cost-free",
+    "Hors bilan",
+    "Hors-bilan",
+    "Off-balance-sheet",
+    "Off the balance sheet",
+    "Réponse en 24 heures",
+    "Réponse en 24h",
+    "Réponse en 24 h",
+    "Réponse en vingt-quatre heures",
+    "Within 24 hours",
+    "Within 24 hrs",
+    "Within twenty-four hours",
+    "Une estimation n’est jamais une garantie",
+    "Pas assez de garantie",
+    "Ni économie garantie",
+    "Une garantie de financement"
+  ],
+  "allowed": [
+    "Acceptée",
+    "Refusée",
+    "Estimation",
+    "Consommation du mois",
+    "La banque décide seule",
+    "Le risque reste celui de la banque",
+    "Votre accord est attendu",
+    "Vous pourrez reprendre dans un jour",
+    "You can carry on in a day",
+    "Ouvert de 8 h à 18 h",
+    "Rendez-vous à 14h30",
+    "Sans frais de dossier",
+    "Total 124 heures de travail",
+    "Manufacturer warranty",
+    "Garantie constructeur sur le matériel",
+    "Des garanties écrites du fabricant et de la pose",
+    "Garantie onduleur : 6 ans",
+    "La garantie de pose",
+    "Les garanties de l’installateur",
+    "The bank alone decides"
+  ],
+  "sources": {
+    "$comment": "Every file a client reads words from, as a Python regular expression on its path in its repository. messageFiles get every check (banned claims, exclamation marks, em dashes). screenFiles are markup whose words belong in the message files, so the guard stops a banned claim there early.",
+    "messageFiles": "(^|/)(frontend/(features/.+/messages\\.ts|lib/i18n/[^/]+\\.ts|lib/api/errors\\.ts)|identity/keycloak/theme/src/(login/i18n\\.ts|email/messages/[^/]+\\.properties|email/(html|text)/[^/]+\\.ftl)|backend/services/business/src/oktoplus_backend/modules/emails/(templates|layout)\\.py|backend/services/assistant/src/assistant_service/(agent/messages|llm/fallback|channels/whatsapp/text)\\.py)$",
+    "screenFiles": "(^|/)frontend/(app|features|components|lib)/(?!(?:.*/)?__tests__/).*(?<!\\.test)(?<!\\.stories)\\.tsx$"
+  }
+}

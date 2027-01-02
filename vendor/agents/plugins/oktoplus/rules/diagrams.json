@@ -1,0 +1,25 @@
+{
+  "$comment": [
+    "Diagrams are Mermaid or D2, never ASCII or box-drawing art. guard/diagrams.py reads these patterns: the guard refuses such art written into Markdown, and each repository's CI runs the same module over its Markdown files.",
+    "languages: fenced blocks that may hold a diagram. box: corners and junctions a directory tree never uses (a tree needs only the vertical, branch and horizontal lines). arrows: arrow glyphs. inBlock: what else makes a line inside any other fenced block a drawing. outsideBlock: what makes a line outside every block a drawing, read with inline code spans removed (box corners count there too, arrow glyphs do not)."
+  ],
+  "languages": [
+    "mermaid",
+    "d2"
+  ],
+  "box": "┌┐┘┬┴┼┤╔╗╚╝╠╣╦╩╬═╭╮╯╰┏┓┗┛",
+  "arrows": "▶◀▼▲►◄▸◂▾▴→←↑↓↔⇒⇐⇔⟶⟵➜➔",
+  "inBlock": [
+    "─+\\s*[>▶<◀]|[<◀]\\s*─+",
+    "-{3,}>|<-{3,}",
+    "={2,}>|<={2,}",
+    "\\+[-=]{3,}\\+",
+    "(?:[|\\])]\\s*|\\w\\s+)(?:-{2,}>|<-{2,})(?:\\s*[|\\[(]|\\s+\\w)"
+  ],
+  "outsideBlock": [
+    "─+\\s*[>▶▼]|[<◀▲]\\s*─+",
+    "\\+[-=]{3,}\\+",
+    "-{3,}>|<-{3,}|={2,}>|<={2,}",
+    "[|\\]]\\s*(?:-{2,}>|<-{2,})|(?:-{2,}>|<-{2,})\\s*[|\\[]"
+  ]
+}
