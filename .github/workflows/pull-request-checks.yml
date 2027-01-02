@@ -33,7 +33,7 @@ jobs:
       contents: read
       pull-requests: read
     steps:
-      - uses: oktoplus-ai/platform/.github/actions/org-checks@60df80db9a95aa1e42eff2ec97f72dc31c831b54  # platform main
+      - uses: oktoplus-ai/platform/.github/actions/org-checks@8c6a1c04afb8ebc8869a961eb7e99f2a57660cf7  # platform main
         with:
           check: authorship
 
@@ -47,7 +47,7 @@ jobs:
       pull-requests: read
       issues: read
     steps:
-      - uses: oktoplus-ai/platform/.github/actions/org-checks@60df80db9a95aa1e42eff2ec97f72dc31c831b54  # platform main
+      - uses: oktoplus-ai/platform/.github/actions/org-checks@8c6a1c04afb8ebc8869a961eb7e99f2a57660cf7  # platform main
         with:
           check: issue-link
 
@@ -61,6 +61,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: oktoplus-ai/platform/.github/actions/org-checks@60df80db9a95aa1e42eff2ec97f72dc31c831b54  # platform main
+      - uses: oktoplus-ai/platform/.github/actions/org-checks@8c6a1c04afb8ebc8869a961eb7e99f2a57660cf7  # platform main
         with:
           check: stale-terms
