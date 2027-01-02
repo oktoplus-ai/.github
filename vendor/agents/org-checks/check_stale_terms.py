@@ -105,6 +105,13 @@ SELF = {
     "org-checks/tests/test_check_stale_terms.py",
     "vendor/agents/org-checks/check_stale_terms.py",
 }
+# A repository's own copy of this check and its test state the retired terms to define them, wherever they sit, as
+# the per-repository check this one replaced did for itself.
+DEFINERS = {"check_stale_terms.py", "test_check_stale_terms.py"}
+
+
+def defines_terms(name: str) -> bool:
+    return name in SELF or name.rsplit("/", 1)[-1] in DEFINERS
 
 
 def paragraphs(text: str) -> list[tuple[int, str]]:
@@ -146,7 +153,7 @@ def tracked_files(root: Path) -> list[str]:
         capture_output=True,
         text=True,
     ).stdout
-    return sorted(f for f in set(out.split("\0")) if f and not RECORDS.match(f) and f not in SELF)
+    return sorted(f for f in set(out.split("\0")) if f and not RECORDS.match(f) and not defines_terms(f))
 
 
 def scanned_files(root: Path) -> list[str]:
