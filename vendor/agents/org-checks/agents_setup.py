@@ -43,6 +43,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from annotations import error as annotate
+from annotations import plain
 from exempt_bots import RELEASE_APP, exempt_bot
 
 SOURCE_REPO = "agents"
@@ -279,7 +281,7 @@ def check(repo: str, checkout: Path, org: Path, number: int | None, api: Api = g
         why = release_app_bump(api, repo, number)
         if why:
             return [f"vendor/agents moves from {org_version} to {version}, but {why}. Run agents' release workflow."]
-        print(f"The release app's own signed bump of {repo} to {version}.")
+        print(plain(f"The release app's own signed bump of {repo} to {version}."))
         names = plugins_of(vendor, repo) or []
         return marketplace_problems(vendor, names) + settings_problems(checkout, vendor, names)
     if version != org_version:
@@ -296,7 +298,7 @@ def check(repo: str, checkout: Path, org: Path, number: int | None, api: Api = g
     problems += settings_problems(checkout, org, names)
     if not problems:
         print(
-            f"{repo}: vendor/agents is {version}, the release the organisation checks run from, and settings load it."
+            plain(f"{repo}: vendor/agents is {version}, the release the organisation checks run from; settings load it")
         )
     return problems
 
@@ -308,7 +310,7 @@ def main(argv: list[str]) -> int:
     number = int(argv[4]) if len(argv) == 5 else None
     problems = check(argv[1], Path(argv[2]).resolve(), Path(argv[3]).resolve(), number)
     for problem in problems:
-        print(f"::error::{problem}")
+        print(annotate(problem))
     return 1 if problems else 0
 
 

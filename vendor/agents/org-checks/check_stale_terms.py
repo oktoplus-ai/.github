@@ -30,6 +30,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from annotations import error as annotate
+
 # (name, pattern, the issue whose mention makes it current, what to write instead)
 TERMS = [
     ("Auth0", re.compile(r"\bauth0\b", re.I), "#587", "Keycloak (ADR 0024); Auth0 only beside #587, which removes it"),
@@ -145,7 +149,10 @@ def scanned_files(root: Path) -> list[str]:
 
 
 def read_text(path: Path) -> str | None:
-    """A file's text, or None for a binary file or a file that is gone."""
+    """A file's text, or None for a binary file, a file that is gone or a symlink, which could point anywhere on the
+    runner."""
+    if path.is_symlink():
+        return None
     try:
         data = path.read_bytes()
     except (FileNotFoundError, IsADirectoryError):
@@ -171,7 +178,7 @@ def main(argv: list[str]) -> int:
         if text is None:
             continue
         for line, reason in problems(text, designs_here, rules_here):
-            print(f"::error file={name},line={line}::{reason}")
+            print(annotate(reason, file=name, line=line))
             count += 1
     if count:
         print(

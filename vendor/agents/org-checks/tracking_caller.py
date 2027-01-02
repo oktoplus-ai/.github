@@ -28,6 +28,11 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from annotations import error as annotate
+from annotations import plain
+
 REUSABLE = "oktoplus-ai/.github/.github/workflows/tracking.yml@"
 DAILY_REPO = "oktoplus-ai/platform"
 ISSUE_TYPES = ["opened", "edited", "closed", "reopened", "labeled", "unlabeled", "typed", "untyped", "transferred"]
@@ -118,11 +123,31 @@ def problems(text: str, repo: str) -> list[str]:
     return found
 
 
-def callers(root: Path) -> list[Path]:
-    """Every workflow of the repository at root that calls the reusable Tracking workflow."""
+def calls_tracking(text: str) -> bool:
+    """Whether a workflow's lines, comments left out, name the reusable Tracking workflow, in any case (GitHub's
+    owner and repository names ignore case). A comment that shows the caller's shape, as .github's own tracking.yml
+    does, calls nothing. Lenient on purpose: problems() holds whatever this finds to the exact shape."""
+    return any(REUSABLE.lower() in _strip(line).lower() for line in text.splitlines())
+
+
+def callers(root: Path) -> tuple[list[Path], list[str]]:
+    """Every workflow of the repository at root that calls the reusable Tracking workflow, and what is refused
+    outright: a workflows folder outside the checkout, or a symlinked workflow, either of which could point anywhere on
+    the runner."""
     folder = root / ".github" / "workflows"
-    paths = sorted([*folder.glob("*.yml"), *folder.glob("*.yaml")]) if folder.is_dir() else []
-    return [p for p in paths if REUSABLE in p.read_text(encoding="utf-8")]
+    if not folder.is_dir():
+        return [], []
+    base = root.resolve()
+    if folder.resolve() != base / ".github" / "workflows":
+        return [], [".github/workflows: a symlink, which no check follows. Make it a folder of the repository"]
+    found, refused = [], []
+    for path in sorted([*folder.glob("*.yml"), *folder.glob("*.yaml")]):
+        if path.is_symlink():
+            refused.append(f"{path.relative_to(root)}: a symlink, which no check follows. Make it a file")
+            continue
+        if calls_tracking(path.read_text(encoding="utf-8")):
+            found.append(path)
+    return found, refused
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -132,19 +157,23 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     repo = args[0]
     root = Path.cwd()
-    paths = callers(root)
+    paths, refused = callers(root)
+    for reason in refused:
+        print(annotate(reason))
+    if refused:
+        return 1
     if not paths:
-        print(f"{repo} has no Tracking caller, so there is nothing to hold to the shape.")
+        print(plain(f"{repo} has no Tracking caller, so there is nothing to hold to the shape."))
         return 0
     failed = False
     for path in paths:
         rel = path.relative_to(root)
         for problem in problems(path.read_text(encoding="utf-8"), repo):
             failed = True
-            print(f"::error file={rel}::The Tracking caller must match every other repository's: {problem}.")
+            print(annotate(f"The Tracking caller must match every other repository's: {problem}.", file=str(rel)))
     if not failed:
         names = ", ".join(str(p.relative_to(root)) for p in paths)
-        print(f"{names}: the same triggers and key as every Tracking caller.")
+        print(plain(f"{names}: the same triggers and key as every Tracking caller."))
     return 1 if failed else 0
 
 
