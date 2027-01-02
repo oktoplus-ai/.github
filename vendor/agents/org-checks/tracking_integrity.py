@@ -107,7 +107,8 @@ NOW_ORDER_ROW = re.compile(r"^\s*\d+\.\s+\[([\w./-]*#\d+)\]")
 SKILL_REF = re.compile(r"(?<![\w/.:-])(oktoplus(?:-[a-z]+)*):([a-z][a-z0-9-]*[a-z0-9])")
 PLUGIN_FILE = re.compile(r"(?:^|/)plugins/([\w-]+)/(?:skills/([\w-]+)/SKILL\.md|agents/([\w-]+)\.md)$")
 CODE_SPAN = re.compile(r"`([^`\n]+)`(\s*\(new\))?")
-FENCE = re.compile(r"(?ms)^\s*(```|~~~).*?^\s*\1")
+# Indentation is spaces and tabs only: `\s*` would also take newlines, and a body of blank lines made it quadratic.
+FENCE = re.compile(r"(?ms)^[ \t]*(```|~~~).*?^[ \t]*\1")
 FILE_NAME = re.compile(r"/[\w@+-][\w.@+-]*\.[A-Za-z][A-Za-z0-9]{0,5}$")
 PATH_TOKEN = re.compile(r"^[\w.@-]+(?:/[\w.@()\[\]+-]+)+$")
 
@@ -513,7 +514,9 @@ def _link(key: Key) -> str:
 
 
 def _one_line(text: str) -> str:
-    return " ".join(text.split()).replace("|", "\\|")
+    """A title on one line of the page: a pipe cannot break the table, and no HTML or comment marker in a title (the
+    block's own end marker included) reaches the committed page."""
+    return " ".join(text.split()).replace("|", "\\|").replace("<", "&lt;").replace(">", "&gt;")
 
 
 def render_now(plan: Plan) -> str:
@@ -545,6 +548,15 @@ def render_now(plan: Plan) -> str:
 def _parse_key(text: str) -> Key:
     repo, _, number = text.partition("#")
     return (repo or HOME, int(number))
+
+
+def now_page_path(root: Path | None = None) -> Path:
+    """docs/now.md of the repository the command runs in, from its root, as the docs say to run it. The script's own
+    place says nothing: it runs from agents' org-checks/ and from a repository's vendor/agents/org-checks/."""
+    page = (root or Path.cwd()) / NOW_PAGE
+    if not page.is_file():
+        raise SystemExit(f"No {NOW_PAGE} here. Run it from the root of the repository that has it (platform).")
+    return page
 
 
 def now_block(page: str) -> str | None:
@@ -1107,7 +1119,7 @@ def main(argv: list[str] | None = None) -> int:
         if not args.write:
             print(render_now(plan))
             return 0
-        page = Path(__file__).resolve().parents[2] / NOW_PAGE
+        page = now_page_path()
         page.write_text(write_now(page.read_text(), plan))
         print(f"{NOW_PAGE} follows the board")
         return 0
