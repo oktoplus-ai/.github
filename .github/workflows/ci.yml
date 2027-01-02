@@ -1,0 +1,63 @@
+name: CI
+
+# This repository's own checks: its workflows, the reusable ones every OktoPlus repository calls included, pass
+# actionlint with shellcheck on every run step, and every action they use is pinned to a full commit SHA. ci-ok sums
+# them up for the ruleset.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  ACTIONLINT_VERSION: "1.7.12"   # the same as oktoplus-ai/platform's ci.yml
+  ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+
+jobs:
+  actionlint:
+    name: Workflows pass actionlint and pin every action
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: actionlint, checked against the pinned digest, with the runner's shellcheck
+        run: |
+          set -euo pipefail
+          archive="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/$archive"
+          echo "${ACTIONLINT_SHA256}  $RUNNER_TEMP/$archive" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -color
+      # A tag or a branch can move under every repository at once; a commit cannot.
+      - name: Every action is pinned to a full commit SHA
+        run: |
+          set -euo pipefail
+          if grep -nE '^\s*(- )?uses:' .github/workflows/*.yml | grep -vE 'uses:\s*[^@[:space:]]+@[0-9a-f]{40}(\s|$)'; then
+            echo "::error::Pin each action above to a full commit SHA, with the tag or branch in a comment."
+            exit 1
+          fi
+          echo "Every action is pinned to a full commit SHA."
+
+  ci-ok:
+    name: ci-ok
+    if: always()
+    needs: [actionlint]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every job ran and succeeded
+        env:
+          RESULT: ${{ needs.actionlint.result }}
+        run: |
+          echo "actionlint: $RESULT"
+          [ "$RESULT" = success ]
