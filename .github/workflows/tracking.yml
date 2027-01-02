@@ -7,6 +7,7 @@ name: Tracking
 #   on:
 #     issues:
 #       types: [opened, edited, closed, reopened, labeled, unlabeled, typed, untyped, transferred]
+#     workflow_dispatch:
 #   concurrency: { group: tracking, cancel-in-progress: false, queue: max }
 #   jobs:
 #     tracking:
@@ -15,10 +16,17 @@ name: Tracking
 #         !contains(github.event.issue.labels.*.name, 'tracking-integrity') &&
 #         github.event.sender.login != 'oktoplus-tracking[bot]'
 #       uses: oktoplus-ai/.github/.github/workflows/tracking.yml@<commit>
+#       secrets:
+#         TRACKING_APP_PRIVATE_KEY: ${{ secrets.TRACKING_APP_PRIVATE_KEY }}
 #       permissions: { contents: read, issues: write }
 #
-# Never pass `secrets: inherit`: the key reaches this workflow from the `tracking` environment its job names, and
-# nothing else of the caller's should.
+# The caller passes the key by name, and never `secrets: inherit`, which would hand this workflow every secret it
+# has. The key lives only in the caller's `tracking` environment, which the caller's job cannot name, yet GitHub
+# gives a called workflow an environment secret only when its caller passes it: this job names the environment, so
+# the name resolves to the environment's value here. Without it the secret is an empty string with no error, and the
+# token step fails ("Reuse workflows", using inputs and secrets). Platform also runs once a day on a schedule. The
+# `caller` job holds every caller to this shape on every run, and the organisation's pull request checks hold it on
+# every pull request (platform's .github/scripts/tracking_caller.py).
 #
 # Every run reads every open issue of every repository with issues and every item of the org project, fixes what has
 # one right answer and lists the rest in one pinned issue in platform (platform's .github/scripts/tracking_integrity.py,
@@ -26,18 +34,37 @@ name: Tracking
 #
 # Token. An org project cannot be read or written with a workflow's own token, so the job mints an installation token
 # of the `OktoPlus tracking` GitHub App, installed on every repository. Its key is the only secret of the calling
-# repository's `tracking` environment, limited to main, and its client ID the repository variable
+# repository's `tracking` environment, limited to main, and its client ID the organisation variable
 # TRACKING_APP_CLIENT_ID (platform's infra/github/README.md, "The tracking app"). Until a repository has them, a run
 # from platform uses its own token and says in the pinned issue that it could not read the project; a run from any
 # other repository skips with a notice, because its own token cannot reach platform's pinned issue.
 
 on:
   workflow_call:
+    secrets:
+      TRACKING_APP_PRIVATE_KEY:
+        description: The OktoPlus tracking app's key, from the caller's `tracking` environment
+        required: true
 
 permissions:
   contents: read
 
 jobs:
+  caller:
+    name: The caller has the triggers and key every caller has
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/workflows
+      - uses: oktoplus-ai/platform/.github/actions/org-checks@f4cd24eb58c496126affa344f8a8f768dcf97f38  # platform main
+        with:
+          check: tracking-caller
+
   tracking:
     name: The plan follows docs/tracking.md
     runs-on: ubuntu-24.04
@@ -73,7 +100,7 @@ jobs:
           permission-metadata: read
       - name: Fix what is mechanical and list the rest
         if: steps.ready.outputs.run == 'true'
-        uses: oktoplus-ai/platform/.github/actions/org-checks@8c6a1c04afb8ebc8869a961eb7e99f2a57660cf7  # platform main
+        uses: oktoplus-ai/platform/.github/actions/org-checks@f4cd24eb58c496126affa344f8a8f768dcf97f38  # platform main
         with:
           check: tracking
           token: ${{ steps.app.outputs.token || github.token }}

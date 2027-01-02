@@ -39,10 +39,10 @@ rules from one commit of platform.
 
 | Workflow | What it holds | Called from |
 | :--- | :--- | :--- |
-| [`pull-request-checks.yml`](.github/workflows/pull-request-checks.yml) | Every commit is a teammate's own with no AI attribution, the pull request names its issue, and no file names a replaced design or states a retired rule | The repository's CI, summed up in its `ci-ok` |
+| [`pull-request-checks.yml`](.github/workflows/pull-request-checks.yml) | Every commit is a teammate's own with no AI attribution, the pull request names its issue, no file names a replaced design or states a retired rule, and the Tracking caller matches every repository's | The repository's CI, summed up in its `ci-ok` |
 | [`attribution.yml`](.github/workflows/attribution.yml) | No issue, comment, review or release credits an AI | A workflow on those events |
 | [`shared-rules.yml`](.github/workflows/shared-rules.yml) | The shared client copy rules, as an output the repository's copy check reads | The repository's CI |
-| [`tracking.yml`](.github/workflows/tracking.yml) | The plan follows platform's `docs/tracking.md`, on the repository's own issue events | A workflow on issue events |
+| [`tracking.yml`](.github/workflows/tracking.yml) | The plan follows platform's `docs/tracking.md`, on the repository's own issue events | A workflow on issue events and `workflow_dispatch` that passes the tracking app's key by name |
 
 A new repository adds the callers on day one. To change a check, change it in platform, then move the pin here, then
 move each repository's pin to this repository's new commit. [`ci.yml`](.github/workflows/ci.yml) runs actionlint on

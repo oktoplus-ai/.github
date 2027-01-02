@@ -10,6 +10,7 @@ name: Organisation pull request checks
 # - issue-link: the description names its issue with Closes, Fixes or Refs #N (Dependabot, and docs-only typo fixes
 #   that say `No issue: <reason>`, are exempt)
 # - stale-terms: no CLAUDE.md names a replaced design, and no file states a retired rule
+# - tracking-caller: the repository's Tracking caller, if it has one, has the triggers and key every caller has
 #
 # Each job runs platform's .github/actions/org-checks at the commit pinned below, so the check, the guard patterns it
 # imports and the copy rules come from one reviewed commit of platform, and a pull request never judges itself with
@@ -33,7 +34,7 @@ jobs:
       contents: read
       pull-requests: read
     steps:
-      - uses: oktoplus-ai/platform/.github/actions/org-checks@8c6a1c04afb8ebc8869a961eb7e99f2a57660cf7  # platform main
+      - uses: oktoplus-ai/platform/.github/actions/org-checks@f4cd24eb58c496126affa344f8a8f768dcf97f38  # platform main
         with:
           check: authorship
 
@@ -47,7 +48,7 @@ jobs:
       pull-requests: read
       issues: read
     steps:
-      - uses: oktoplus-ai/platform/.github/actions/org-checks@8c6a1c04afb8ebc8869a961eb7e99f2a57660cf7  # platform main
+      - uses: oktoplus-ai/platform/.github/actions/org-checks@f4cd24eb58c496126affa344f8a8f768dcf97f38  # platform main
         with:
           check: issue-link
 
@@ -61,6 +62,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: oktoplus-ai/platform/.github/actions/org-checks@8c6a1c04afb8ebc8869a961eb7e99f2a57660cf7  # platform main
+      - uses: oktoplus-ai/platform/.github/actions/org-checks@f4cd24eb58c496126affa344f8a8f768dcf97f38  # platform main
         with:
           check: stale-terms
+
+  tracking-caller:
+    name: The Tracking caller matches every repository's
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/workflows
+      - uses: oktoplus-ai/platform/.github/actions/org-checks@f4cd24eb58c496126affa344f8a8f768dcf97f38  # platform main
+        with:
+          check: tracking-caller
