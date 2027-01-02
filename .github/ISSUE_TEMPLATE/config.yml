@@ -3,3 +3,9 @@ contact_links:
   - name: The plan
     url: https://github.com/orgs/oktoplus-ai/projects/1
     about: Every epic, feature, task and decision. Check it before you open a new issue.
+  - name: A feature, a decision or a design
+    url: https://github.com/oktoplus-ai/platform/issues/new/choose
+    about: Epics, features, decisions and canvas work are filed in platform, where every epic lives, on the one board.
+  - name: Access request
+    url: https://github.com/oktoplus-ai/platform/issues/new?template=access-request.yml
+    about: Write access to a repository, or a seat on a team tool. It is the one way to ask.
