@@ -1,8 +1,9 @@
 name: Shared rules
 
 # The rules every OktoPlus repository checks against, read from the one place they live. Today that is the client
-# copy rules, platform's contracts/copy-rules.json, at the commit pinned below. A repository's own copy check reads
-# them from this workflow's output instead of keeping a list that could drift:
+# copy rules of the oktoplus-ai/agents release platform carries (vendor/agents/plugins/oktoplus/rules/copy-rules.json),
+# at the platform commit pinned below. A repository's own copy check reads them from this workflow's output instead
+# of keeping a list that could drift:
 #
 #   rules:
 #     uses: oktoplus-ai/.github/.github/workflows/shared-rules.yml@<commit>
@@ -15,7 +16,7 @@ on:
   workflow_call:
     outputs:
       copy-rules:
-        description: platform's contracts/copy-rules.json at the pinned commit, as one line of JSON
+        description: The copy rules platform carries (vendor/agents/plugins/oktoplus/rules/copy-rules.json) at the pinned commit, as one line of JSON
         value: ${{ jobs.rules.outputs.copy-rules }}
 
 permissions:
@@ -32,6 +33,6 @@ jobs:
       copy-rules: ${{ steps.rules.outputs.copy-rules }}
     steps:
       - id: rules
-        uses: oktoplus-ai/platform/.github/actions/org-checks@bc5f6ba46bc3368c243ca9dcca729d911d32e7d3  # platform main
+        uses: oktoplus-ai/platform/.github/actions/org-checks@60df80db9a95aa1e42eff2ec97f72dc31c831b54  # platform main
         with:
           check: copy-rules
