@@ -1,0 +1,105 @@
+name: Bumps
+
+# Brings the release app's behind bump pull requests up to date, so each one merges itself (oktoplus-ai/agents'
+# README, "Release and roll back"). A bump has auto-merge on and merges once every required check is green on an
+# up-to-date branch. It falls behind only when its repository's main moves, so every repository that carries
+# vendor/agents/ runs this on each push to main, and once a day as a safety net. This repository runs it directly; every
+# other calls it from its own bumps.yml, pinned to a commit of this repository:
+#
+#   on:
+#     push:
+#       branches: [main]
+#     schedule:
+#       - cron: "23 6 * * *"   # each day, a safety net for a missed push
+#     workflow_dispatch:
+#   permissions:
+#     contents: read
+#   jobs:
+#     bumps:
+#       if: github.ref == 'refs/heads/main'
+#       uses: oktoplus-ai/.github/.github/workflows/bumps.yml@<commit>
+#       secrets:
+#         RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+#
+# The caller passes the key by name, never `secrets: inherit`, which would hand this workflow every secret it has. The
+# key lives only in the caller's `release` environment, which only main may use. GitHub gives a called workflow an
+# environment secret only when its caller passes it and the called job names the environment, as this one does;
+# unpassed, it is an empty string with no error.
+#
+# Token. The job mints an installation token of the `OktoPlus releases` GitHub App for the calling repository alone,
+# with Contents, Pull requests and Workflows write: updating a branch can carry main's workflow changes into it, which
+# GitHub refuses without Workflows. Its client ID is the organisation variable RELEASE_APP_CLIENT_ID and its key the
+# `release` environment's one secret (platform's infra/github/README.md, "The release app"). A push made with the app's
+# token starts the bump's checks, where one made with the workflow's own token would start none and leave auto-merge
+# waiting. Until the client ID and the key both exist, the job says so and changes nothing.
+#
+# What it updates is org-checks/bumps.py, from the agents release this repository carries in vendor/agents/, checked
+# out from main: a bump of the release app that is behind with auto-merge on, whatever its checks say.
+
+on:
+  workflow_call:
+    secrets:
+      RELEASE_APP_PRIVATE_KEY:
+        description: The OktoPlus releases app's key, from the caller's `release` environment
+        required: true
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 6 * * *"   # each day, a safety net for a missed push
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bumps:
+    name: Behind bump pull requests are brought up to date
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: release
+    timeout-minutes: 10
+    # One run at a time per repository: a second push waits, and a newer one replaces a waiting one.
+    concurrency:
+      group: bumps-${{ github.repository }}
+    steps:
+      - name: Is the release app there
+        id: app
+        env:
+          CLIENT_ID: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          KEY_SET: ${{ secrets.RELEASE_APP_PRIVATE_KEY != '' }}
+          REPO: ${{ github.repository }}
+        run: |
+          # The token's one repository, by name; a scheduled run's event carries no repository.
+          echo "repository=${REPO#*/}" >> "$GITHUB_OUTPUT"
+          if [ -n "$CLIENT_ID" ] && [ "$KEY_SET" = true ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "ready=false" >> "$GITHUB_OUTPUT"
+          echo "::notice title=No release app key yet::$REPO has no RELEASE_APP_CLIENT_ID or RELEASE_APP_PRIVATE_KEY yet, so its bumps wait for a person."
+      - name: A token for this repository's bump pull requests
+        id: token
+        if: steps.app.outputs.ready == 'true'
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e  # v3.5.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ steps.app.outputs.repository }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-workflows: write
+      - if: steps.app.outputs.ready == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: oktoplus-ai/.github
+          ref: main
+          path: .org
+          persist-credentials: false
+          sparse-checkout: vendor/agents/org-checks
+      - name: Update each behind bump with auto-merge on
+        if: steps.app.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          APP_SLUG: ${{ steps.token.outputs.app-slug }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          python3 -I .org/vendor/agents/org-checks/bumps.py keep-current --app-slug "$APP_SLUG" --repository "$REPO" | tee -a "$GITHUB_STEP_SUMMARY"
