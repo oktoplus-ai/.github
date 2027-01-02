@@ -1,0 +1,55 @@
+{
+  "$comment": [
+    "Who may never be credited for the work, in a commit, a tag, a pull request, an issue, a release or a branch name. The guard composes its patterns from these lists (attribution, unconfirmed_mention, is_ai, branch_problem), and every repository's server check reads them through the guard.",
+    "Each value is a Python regular expression fragment, matched case-insensitive on text folded for look-alike letters, accents and invisible characters.",
+    "aiNames: names in a trailer or an author that make it an AI's. models: Claude model family names. products: AI vendors and products that can be credited. branchNames: path segments that make a branch an AI's."
+  ],
+  "aiNames": [
+    "anthropic",
+    "copilot",
+    "openai",
+    "chatgpt",
+    "\\bgpt",
+    "cursor",
+    "gemini",
+    "codex",
+    "devin",
+    "aider",
+    "\\bai\\b",
+    "\\bllm\\b"
+  ],
+  "models": [
+    "opus",
+    "sonnet",
+    "haiku",
+    "fable",
+    "mythos"
+  ],
+  "products": [
+    "anthropic",
+    "copilot",
+    "openai",
+    "chatgpt",
+    "\\bgpt",
+    "cursor",
+    "gemini",
+    "codex",
+    "devin",
+    "aider"
+  ],
+  "branchNames": [
+    "claude(?:-code)?",
+    "anthropic",
+    "copilot",
+    "openai",
+    "chatgpt",
+    "gpt[\\w.]*",
+    "codex",
+    "cursor",
+    "gemini",
+    "devin",
+    "aider",
+    "ai",
+    "llm"
+  ]
+}

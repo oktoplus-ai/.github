@@ -26,11 +26,11 @@ name: Tracking
 # the name resolves to the environment's value here. Without it the secret is an empty string with no error, and the
 # token step fails ("Reuse workflows", using inputs and secrets). Platform also runs once a day on a schedule. The
 # `caller` job holds every caller to this shape on every run, and the organisation's pull request checks hold it on
-# every pull request (platform's .github/scripts/tracking_caller.py).
+# every pull request (the agents release's org-checks/tracking_caller.py).
 #
 # Every run reads every open issue of every repository with issues and every item of the org project, fixes what has
-# one right answer and lists the rest in one pinned issue in platform (platform's .github/scripts/tracking_integrity.py,
-# run through its .github/actions/org-checks at the commit pinned below).
+# one right answer and lists the rest in one pinned issue in platform (org-checks/tracking_integrity.py, from the agents
+# release this repository carries in vendor/agents/, checked out from main).
 #
 # Token. An org project cannot be read or written with a workflow's own token, so the job mints an installation token
 # of the `OktoPlus tracking` GitHub App, installed on every repository. Its key is the only secret of the calling
@@ -61,9 +61,16 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: .github/workflows
-      - uses: oktoplus-ai/platform/.github/actions/org-checks@9335fc6cc18081254865836443644c01d2aca976  # platform main
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          check: tracking-caller
+          repository: oktoplus-ai/.github
+          ref: main
+          path: .org
+          persist-credentials: false
+      - name: The caller's shape
+        env:
+          REPO: ${{ github.repository }}
+        run: python3 -I .org/vendor/agents/org-checks/tracking_caller.py "$REPO"
 
   tracking:
     name: The plan follows docs/tracking.md
@@ -98,9 +105,22 @@ jobs:
           permission-issues: write
           permission-pull-requests: read
           permission-metadata: read
+      - if: steps.ready.outputs.run == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: oktoplus-ai/.github
+          ref: main
+          path: .org
+          persist-credentials: false
       - name: Fix what is mechanical and list the rest
         if: steps.ready.outputs.run == 'true'
-        uses: oktoplus-ai/platform/.github/actions/org-checks@9335fc6cc18081254865836443644c01d2aca976  # platform main
-        with:
-          check: tracking
-          token: ${{ steps.app.outputs.token || github.token }}
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          # The daily run also comments once when the list changed (tracking_integrity.py).
+          args=(sync --run-url "$RUN_URL")
+          if [ "$EVENT_NAME" = schedule ]; then args+=(--comment); fi
+          python3 -I .org/vendor/agents/org-checks/tracking_integrity.py "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
