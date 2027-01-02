@@ -46,7 +46,8 @@ rules from one commit of platform.
 
 A new repository adds the callers on day one. To change a check, change it in platform, then move the pin here, then
 move each repository's pin to this repository's new commit. [`ci.yml`](.github/workflows/ci.yml) runs actionlint on
-every workflow here.
+every workflow here, and the two organisation checks that apply to a repository with issues off: authorship and
+stale terms. This repository is covered like every other.
 
 [`.github/CODEOWNERS`](.github/CODEOWNERS) is not inherited. It names who reviews a change to this repository.
 
