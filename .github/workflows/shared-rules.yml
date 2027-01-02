@@ -33,6 +33,6 @@ jobs:
       copy-rules: ${{ steps.rules.outputs.copy-rules }}
     steps:
       - id: rules
-        uses: oktoplus-ai/platform/.github/actions/org-checks@f4cd24eb58c496126affa344f8a8f768dcf97f38  # platform main
+        uses: oktoplus-ai/platform/.github/actions/org-checks@9335fc6cc18081254865836443644c01d2aca976  # platform main
         with:
           check: copy-rules
