@@ -4,8 +4,10 @@ Our repositories are private and only members of the organization contribute to 
 [`SECURITY.md`](SECURITY.md). For anything else, see [`SUPPORT.md`](SUPPORT.md). Everyone follows the [code of conduct](CODE_OF_CONDUCT.md). The rest of
 this page is for members.
 
-Each repository has its own `CLAUDE.md` with the rules for its code, and many have their own `CONTRIBUTING.md`.
-Read those first. These are the rules that apply everywhere.
+The rules for every repository are in platform's root
+[`CLAUDE.md`](https://github.com/oktoplus-ai/platform/blob/main/CLAUDE.md), which binds all of them ("Every
+repository"). A repository's own `CLAUDE.md` and `CONTRIBUTING.md`, where it has them, add the rules for its code.
+Read those first. This page is the short version.
 
 Every change reaches `main` through a pull request. The pull request is merged with squash only, and only after
 every check has finished green. Nobody pushes to `main` directly.
@@ -19,7 +21,12 @@ check to get a green result.
 
 Diagrams are Mermaid or D2, never ASCII art.
 
-Use synthetic data only. Never commit `.env` files, keys, tokens or real personal data.
+Tests, seeds, fixtures and demos use synthetic data. Never commit `.env` files, keys, tokens or personal data.
 
-Work is planned on the [project board](https://github.com/orgs/oktoplus-ai/projects/1). Link the issue a pull
-request closes with `Closes #N`.
+Work is planned on the [project board](https://github.com/orgs/oktoplus-ai/projects/1), one board for every
+repository; platform's [`docs/tracking.md`](https://github.com/oktoplus-ai/platform/blob/main/docs/tracking.md) says
+how to pick and file work. Link the issue a pull request closes with `Closes #N`.
+
+Ask for write access to a repository, or a seat on a team tool, with the
+[Access request](https://github.com/oktoplus-ai/platform/issues/new?template=access-request.yml) template. It is
+the one way to ask.

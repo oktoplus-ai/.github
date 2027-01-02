@@ -6,7 +6,7 @@ projects: ["oktoplus-ai/1"]
 body:
   - type: markdown
     attributes:
-      value: One bug per issue. Use synthetic data only. Never attach real documents, personal data, tokens or passwords.
+      value: One bug per issue. Never paste personal data, document contents, tokens or passwords into an issue.
   - type: textarea
     id: steps
     attributes:

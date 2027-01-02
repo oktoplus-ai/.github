@@ -44,6 +44,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from annotations import error as annotate
 from exempt_bots import exempt_bot
 
 HERE = Path(__file__).resolve().parent
@@ -167,7 +168,7 @@ def main(argv: list[str]) -> int:
         return 2
     problems = check(gh_api, argv[1], int(argv[2]))
     for p in problems:
-        print(f"::error::{p}")
+        print(annotate(p))
     if problems:
         print(
             "Commits and pull requests carry their people's own identity and no AI attribution (CLAUDE.md). Fix "

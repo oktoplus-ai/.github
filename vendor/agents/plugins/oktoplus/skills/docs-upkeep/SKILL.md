@@ -5,27 +5,29 @@ when_to_use: Finishing work that changes what is true, recording a decision, ren
 
 # Keep the docs current
 
-`docs/README.md` is the map of the docs and its last section, Writing documentation, holds the rules. A doc
-describes what is true now. One topic has one home; other docs link to it.
+A doc describes what is true now. One topic has one home; other docs link to it. The repository's `CLAUDE.md` says
+which docs it keeps, where its map of them is with the writing rules, and which checks read them (in platform, the
+map is docs/README.md and its last section, Writing documentation, holds the rules). Read that first.
 
 At the end of each piece of work, in the same pull request:
 
-1. **`docs/now.md`.** If the work changes where things stand, what runs or what comes next, update the page. Keep
-   it short and current; history never goes there.
-2. **`docs/decisions.md`.** A decision made during the work gets one dated row. A question nobody has answered
-   gets an open question with the next free number. Never decide a business rule in code.
-3. **ADRs.** A structural choice gets an ADR (the `write-adr` skill). A decision the work shipped moves its ADR to
-   Accepted; never leave a shipped decision Proposed.
+1. **Where things stand.** If the repository keeps a page of where the work stands (platform's docs/now.md) and
+   the work changes what runs or what comes next, update it. Keep it short and current; history never goes there.
+2. **Decisions and open questions.** A decision made during the work is recorded where the repository's
+   `CLAUDE.md` says (in platform, one dated row in docs/decisions.md). A question nobody has answered goes where it
+   keeps open questions. Never decide a business rule in code.
+3. **ADRs.** In platform, a structural choice gets an ADR (the `oktoplus-platform:write-adr` skill), and a decision
+   the work shipped moves its ADR to Accepted; never leave a shipped decision Proposed.
 4. **Every doc the change made wrong.** Search for the old name, behaviour or figure (`git grep -n "<old>"`) and
-   fix each place, or link to the one home instead of repeating it. Names follow `docs/glossary.md`; a new concept
-   gets its entry.
-5. **Records stay as they were.** Dated records are history and are never updated; `docs/README.md`, Records, lists
-   them, and `.github/scripts/check_doc_paths.py` skips them.
+   fix each place, or link to the one home instead of repeating it. Names follow the repository's glossary when it
+   has one (platform's docs/glossary.md); a new concept gets its entry.
+5. **Records stay as they were.** Dated records are history and are never updated; the repository's docs map says
+   which they are.
 
-Writing: plain English, short sentences, no em dashes, no filler. Diagrams are Mermaid or D2, never ASCII art.
-Paths in code spans must exist; CI checks them (`check_doc_paths.py`) and refuses ASCII diagrams
-(`check_doc_diagrams.py`). Run both before you open the pull request.
+Writing: plain English, short sentences, no em dashes, no filler. Diagrams are Mermaid or D2, never ASCII art. Run
+the doc checks the repository's `CLAUDE.md` names (in platform, the path and diagram checks under .github/scripts)
+before you open the pull request.
 
 In platform, if the change adds or alters a model, rerun `python3 backend/scripts/build_tables.py` so the table map
 the `database` skill reads matches. Skills point to the docs instead of copying them, so a fact you changed in its
-owner needs no skill edit; oktoplus-ai/agents' tests fail if a skill restates one its `rules/owned-facts.json` lists.
+owner needs no skill edit; oktoplus-ai/agents' tests fail if a skill restates one its owned facts list.
