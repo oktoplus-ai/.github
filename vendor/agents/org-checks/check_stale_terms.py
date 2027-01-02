@@ -16,7 +16,9 @@ canvas holds every board). Exit 1 with one `::error` line per paragraph.
 
 Retired rules are checked in every tracked file, code comments included, except the records and this checker and
 its test. Today that is the old half of invariant 10, removed on 1 January 2027 (docs/decisions.md): that staging keep
-to synthetic records until hosting and the CDP formality were settled, and that a provider be picked for real records.
+to synthetic records until hosting and the CDP formality were settled, that a provider be picked for real records,
+and the bare order to use only synthetic records, with no subject, that the organisation's default CONTRIBUTING.md
+carried.
 What goes into staging is the people's decision, not the code's. Tests, seeds and fixtures still use synthetic
 data, so "synthetic data" alone is never flagged. The same check keeps out the GitHub organisation's old repository
 list, a tfvars file that the guard refuses to let an agent edit: committed settings with no secret live in .tf files
@@ -68,8 +70,11 @@ RETIRED = [
             r"|\bbefore real (personal )?data\b"
             r"|\breal (personal )?data (enters|may enter)\b"
             r"|\bprovider (for|that may see|may see) real data\b"
-            r"|\buntil the (hosting decision|CDP formality)\b",
-            re.I,
+            r"|\buntil the (hosting decision|CDP formality)\b"
+            # The bare order with no subject, "Use synthetic data only.": it reads as a rule for every environment.
+            # Tests, seeds, fixtures and demos saying they use synthetic data stay current.
+            r"|(?:^|[.!?]\s+)(?:[-*]\s+)?use (?:only )?synthetic data(?: only)?\s*[.;]",
+            re.I | re.M,
         ),
         "what is true now: what goes into staging is the people's decision (docs/decisions.md, 2027-01-01), and "
         "which data a provider sees is not an engineering gate (ADR 0035). Give the real reason, or file the gap",

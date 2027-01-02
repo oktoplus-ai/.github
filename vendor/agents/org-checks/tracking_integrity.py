@@ -7,6 +7,10 @@ The Tracking workflow (.github/workflows/tracking.yml) runs it on issue events a
         Reads the project and the open issues of every repository it tracks and prints every breach as Markdown.
         Changes nothing.
         Exits 0 either way.
+    tracking_integrity.py now [--write]
+        Prints the block of docs/now.md that comes from the board (the top-level epics by Rank and the P0 epic's
+        order), or with --write puts it between the block's markers in docs/now.md. The board is the one source:
+        change the board, then run this in a pull request.
     tracking_integrity.py sync --run-url URL [--comment]
         Fixes what is mechanical, then opens, rewrites or closes the one pinned "Tracking needs attention" issue
         (label `tracking-integrity`). With --comment (the daily run) it also comments once when the list changed
@@ -42,7 +46,12 @@ What it lists for a person, because it needs judgement:
     board waits, or a Feature or Task that does not name its screens and contract;
   - an open item marked Done;
   - a P0 epic whose engineering order, followed through its child epics, has nothing Ready, In progress or In
-    review.
+    review;
+  - docs/now.md on main whose block from the board disagrees with the board: another top-level epic, Rank or
+    order, or an open item of the P0 epic's order missing or out of place (closed items may linger until the next
+    `now --write`, and titles are not compared);
+  - an open issue that names a skill or agent (`oktoplus:ship-pr`) no plugin has, or a repository path in a code
+    span that its repository does not have and that is not marked `(new)` right after it.
 
 An issue filed less than GRACE ago is left out of the filing rules, so the person filing it has time to set its
 fields. The rules are platform's docs/tracking.md, the organisation's one plan; change both together.
@@ -61,6 +70,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 ORG = "oktoplus-ai"
 PROJECT = 1
@@ -86,6 +96,20 @@ STANDING = re.compile(r"(?m)^\s*Order:\s*\S")
 HEADING = re.compile(r"^\s{0,3}#{1,6}\s+(.*?)\s*#*\s*$")
 SCREENS = re.compile(r"(?im)^\s*(?:#+\s*)?(?:\*\*)?screens?\b")
 CONTRACT = re.compile(r"(?im)^\s*(?:#+\s*)?(?:\*\*)?contract\b|\bcontract:")
+# docs/now.md's block that comes from the board, between these two lines.
+NOW_PAGE = "docs/now.md"
+NOW_START = "<!-- board:start -->"
+NOW_END = "<!-- board:end -->"
+NOW_COMMAND = "python3 vendor/agents/org-checks/tracking_integrity.py now --write"
+NOW_RANK_ROW = re.compile(r"^\|\s*([\d.]+)\s*\|\s*\[([\w./-]*#\d+)\]")
+NOW_ORDER_ROW = re.compile(r"^\s*\d+\.\s+\[([\w./-]*#\d+)\]")
+# A skill or agent of the agent setup, `plugin:name`, and where the plugins keep them in a repository's tree.
+SKILL_REF = re.compile(r"(?<![\w/.:-])(oktoplus(?:-[a-z]+)*):([a-z][a-z0-9-]*[a-z0-9])")
+PLUGIN_FILE = re.compile(r"(?:^|/)plugins/([\w-]+)/(?:skills/([\w-]+)/SKILL\.md|agents/([\w-]+)\.md)$")
+CODE_SPAN = re.compile(r"`([^`\n]+)`(\s*\(new\))?")
+FENCE = re.compile(r"(?ms)^\s*(```|~~~).*?^\s*\1")
+FILE_NAME = re.compile(r"/[\w@+-][\w.@+-]*\.[A-Za-z][A-Za-z0-9]{0,5}$")
+PATH_TOKEN = re.compile(r"^[\w.@-]+(?:/[\w.@()\[\]+-]+)+$")
 
 Gh = Callable[[list[str]], str]
 Key = tuple[str, int]  # (repository, issue number)
@@ -152,6 +176,8 @@ class Snapshot:
     project_error: str | None = None
     repos: tuple[str, ...] = ()  # every repository tracked, with or without an open issue
     priority_field: tuple[str, dict[str, str]] | None = None
+    now_page: str | None = None  # docs/now.md on HOME's main, None when it could not be read
+    trees: dict[str, frozenset[str]] = field(default_factory=dict)  # every path of each repository's main
 
 
 @dataclass(frozen=True, order=True)
@@ -225,6 +251,14 @@ RULES = {
     ),
     "done-open": ("Done but still open", "Close it with a one-line reason, or move it back to where it stands."),
     "pick": ("Nothing to pick in the P0 epic", "Make the next item in the P0 epic's order Ready (docs/tracking.md)."),
+    "now": (
+        "docs/now.md disagrees with the board",
+        f"The board is the one source. Run `{NOW_COMMAND}` on a fresh branch and merge it in a pull request.",
+    ),
+    "stale-ref": (
+        "Names a skill, agent or path that does not exist",
+        "Fix the name in the issue. A file or folder the work will create is marked `(new)` right after it.",
+    ),
 }
 
 
@@ -419,8 +453,217 @@ def check(snap: Snapshot, now: datetime) -> Report:
             if not any(status in PICKABLE for status in statuses):
                 add(Breach("pick", epic.number, epic.ref))
 
+    if board_read and snap.now_page is not None:
+        for text in now_drift(snap.now_page, board_plan(snap)):
+            add(Breach("now", 0, text))
+
+    if snap.trees:
+        skills = known_skills(snap.trees)
+        tails = set().union(*(_suffixes(t) for t in snap.trees.values()))
+        for issue in plan_issues:
+            if issue.handle in fresh:
+                continue
+            missing = stale_refs(issue, snap.trees, skills, tails)
+            if missing:
+                add(Breach("stale-ref", issue.number, f"{issue.ref}: " + ", ".join(_code(m) for m in missing)))
+
     report.breaches = sorted(set(report.breaches), key=lambda b: (list(RULES).index(b.rule), b.number, b.text))
     return report
+
+
+# docs/now.md ------------------------------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Plan:
+    """What the board says comes next: the open top-level epics at P0 and P1 by Rank, and the P0 epic's two lists.
+    P2 and P3 epics are later work, on the board's Roadmap view, and stay off docs/now.md."""
+
+    epics: tuple[tuple[float, Key, str, str], ...]  # rank, epic, title, priority
+    p0: tuple[Key, str] | None  # the P0 epic and its title
+    order: tuple[tuple[Key, str], ...]  # its open engineering items, in order, with titles
+    design: tuple[tuple[Key, str], ...]  # its open Design items
+    open: frozenset[Key] = frozenset()  # every open issue, so what closed since the page was written may linger
+
+
+def board_plan(snap: Snapshot) -> Plan:
+    by_handle = {i.handle: i for i in snap.issues}
+    on_board = {i.handle: i for i in snap.items if i.kind == "Issue"}
+    epics = []
+    for issue in snap.issues:
+        item = on_board.get(issue.handle)
+        top = issue.type == "Epic" and issue.parent_type != "Epic"
+        if top and item and item.rank is not None and item.priority in ORDERED:
+            epics.append((item.rank, issue.handle, issue.title, item.priority or ""))
+    epics.sort(key=lambda e: (e[0], e[1]))
+    p0s = [e for e in epics if e[3] == "P0 Now"]
+    if len(p0s) != 1:
+        return Plan(tuple(epics), None, (), (), frozenset(by_handle))
+    epic = by_handle[p0s[0][1]]
+    order, design = order_lists(epic.body, epic.repo)
+
+    def titled(keys: list[Key]) -> tuple[tuple[Key, str], ...]:
+        return tuple((k, by_handle[k].title) for k in keys if k in by_handle)
+
+    return Plan(tuple(epics), (epic.handle, epic.title), titled(order), titled(design), frozenset(by_handle))
+
+
+def _link(key: Key) -> str:
+    return f"[{ref(*key)}](https://github.com/{key[0]}/issues/{key[1]})"
+
+
+def _one_line(text: str) -> str:
+    return " ".join(text.split()).replace("|", "\\|")
+
+
+def render_now(plan: Plan) -> str:
+    """The block of docs/now.md that comes from the board, markers included."""
+    lines = [
+        NOW_START,
+        f"<!-- From the project board by `{NOW_COMMAND}`. Never edit it by hand: change the board, then run that. -->",
+        "",
+        "| Rank | Epic | Priority |",
+        "| --- | --- | --- |",
+    ]
+    lines += [f"| {rank:g} | {_link(key)} {_one_line(title)} | {prio} |" for rank, key, title, prio in plan.epics]
+    if plan.p0:
+        key, _ = plan.p0
+        lines += [
+            "",
+            f"The engineering order of {_link(key)}, the P0 epic, as its body lists it. Take the first item whose "
+            "Status is Ready on the board.",
+            "",
+        ]
+        lines += [f"{n}. {_link(k)} {_one_line(t)}" for n, (k, t) in enumerate(plan.order, 1)] or ["Nothing open."]
+        if plan.design:
+            lines += ["", "Its Design list, for Elias in the canvas:", ""]
+            lines += [f"{n}. {_link(k)} {_one_line(t)}" for n, (k, t) in enumerate(plan.design, 1)]
+    lines.append(NOW_END)
+    return "\n".join(lines)
+
+
+def _parse_key(text: str) -> Key:
+    repo, _, number = text.partition("#")
+    return (repo or HOME, int(number))
+
+
+def now_block(page: str) -> str | None:
+    start, end = page.find(NOW_START), page.find(NOW_END)
+    if start < 0 or end < start:
+        return None
+    return page[start : end + len(NOW_END)]
+
+
+def now_drift(page: str, plan: Plan) -> list[str]:
+    """How docs/now.md's block differs from the board, in words; empty when it agrees.
+
+    Titles are not compared, and an item or epic closed since the block was written may linger, so closing work
+    never makes the page wrong; a new Rank, a reordered or extended order, or a missing open item does."""
+    block = now_block(page)
+    if block is None:
+        return [f"{NOW_PAGE} has no `{NOW_START}` block"]
+    ranks: list[tuple[float, Key]] = []
+    order: list[Key] = []
+    design: list[Key] = []
+    section = order
+    for line in block.splitlines():
+        if (row := NOW_RANK_ROW.match(line)) is not None:
+            ranks.append((float(row.group(1)), _parse_key(row.group(2))))
+        elif line.startswith("Its Design list"):
+            section = design
+        elif (row := NOW_ORDER_ROW.match(line)) is not None:
+            section.append(_parse_key(row.group(1)))
+    drift = []
+    want = [(rank, key) for rank, key, _, _ in plan.epics]
+    have = [(rank, key) for rank, key in ranks if key in plan.open]
+    if have != want:
+        drift.append(
+            "the epics and Ranks: the board has "
+            + ", ".join(f"{rank:g} {ref(*key)}" for rank, key in want)
+            + "; the page has "
+            + (", ".join(f"{rank:g} {ref(*key)}" for rank, key in ranks) or "none")
+        )
+    for name, listed, board in (("order", order, plan.order), ("Design list", design, plan.design)):
+        open_keys = [k for k, _ in board]
+        still_open = [k for k in listed if k in plan.open]
+        if still_open != open_keys:
+            drift.append(
+                f"the P0 epic's {name}: the board has "
+                + (", ".join(ref(*k) for k in open_keys) or "nothing open")
+                + "; the page has "
+                + (", ".join(ref(*k) for k in listed) or "nothing")
+            )
+    return drift
+
+
+def write_now(page: str, plan: Plan) -> str:
+    """docs/now.md with its block replaced by the board's."""
+    block = now_block(page)
+    if block is None:
+        raise SystemExit(f"{NOW_PAGE} has no {NOW_START} ... {NOW_END} block to fill")
+    return page.replace(block, render_now(plan))
+
+
+# References in issues ---------------------------------------------------------------------------------------------
+
+
+def known_skills(trees: dict[str, frozenset[str]]) -> frozenset[str]:
+    """Every `plugin:name` skill or agent that a tracked repository's tree carries (the setup's source in agents,
+    and the vendored copy in each consumer)."""
+    found = set()
+    for paths in trees.values():
+        for path in paths:
+            match = PLUGIN_FILE.search(path)
+            if match:
+                found.add(f"{match.group(1)}:{match.group(2) or match.group(3)}")
+    return frozenset(found)
+
+
+def _suffixes(paths: frozenset[str]) -> set[str]:
+    """Every path and every tail of it, `a/b/c.py` giving itself, `b/c.py` and `c.py`, so a path written from inside
+    an app (`modules/quotes/service.py`) or from another repository's root still matches."""
+    tails = set()
+    for path in paths:
+        parts = path.split("/")
+        tails.update("/".join(parts[i:]) for i in range(len(parts)))
+    return tails
+
+
+def stale_refs(
+    issue: Issue, trees: dict[str, frozenset[str]], skills: frozenset[str], tails: set[str] | None = None
+) -> list[str]:
+    """The skills, agents and paths an issue names that do not exist, in the order it names them.
+
+    A skill is any `oktoplus:<name>` or `oktoplus-<plugin>:<name>` in the text. A path is a code span with a slash
+    whose first part is a top-level entry of the issue's repository, or whose last part has a file extension; any
+    `:12` line suffix or `#L12` anchor is dropped. It exists when the issue's repository has it, or when it is the
+    tail of a path in any tracked repository (written from inside an app, or naming another repository's file).
+    A path followed by `(new)` is work to create. Fenced code blocks are left alone."""
+    text = FENCE.sub("", issue.body)
+    found: list[str] = []
+    if skills:
+        for match in SKILL_REF.finditer(text):
+            name = f"{match.group(1)}:{match.group(2)}"
+            if name not in skills and name not in found:
+                found.append(name)
+    paths = trees.get(issue.repo)
+    if not paths:
+        return found
+    if tails is None:
+        tails = set().union(*(_suffixes(t) for t in trees.values()))
+    top = {p.split("/", 1)[0] for p in paths}
+    for match in CODE_SPAN.finditer(text):
+        if match.group(2):
+            continue
+        token = re.sub(r"(?::\d+(?:[-,]\d+)*|#L\d+(?:-L?\d+)?)$", "", match.group(1).strip())
+        token = token.removeprefix("./").rstrip("/")
+        if not PATH_TOKEN.match(token):
+            continue
+        if token.split("/", 1)[0] not in top and not FILE_NAME.search(token):
+            continue
+        if token not in paths and token not in tails and token not in found:
+            found.append(token)
+    return found
 
 
 def _epic_priority(
@@ -598,10 +841,30 @@ def _when(text: str | None) -> datetime | None:
     return datetime.fromisoformat(text.replace("Z", "+00:00")) if text else None
 
 
+def fetch_tree(gh: Gh, repo: str) -> frozenset[str] | None:
+    """Every file and folder on a repository's default branch, or None when GitHub cuts the list short or refuses."""
+    try:
+        data = json.loads(gh(["api", f"repos/{repo}/git/trees/HEAD?recursive=1"]))
+    except (subprocess.CalledProcessError, json.JSONDecodeError):
+        return None
+    if data.get("truncated"):
+        return None
+    return frozenset(entry["path"] for entry in data.get("tree", []))
+
+
+def fetch_now_page(gh: Gh) -> str | None:
+    try:
+        return gh(["api", f"repos/{HOME}/contents/{NOW_PAGE}", "-H", "Accept: application/vnd.github.raw"])
+    except subprocess.CalledProcessError:
+        return None
+
+
 def fetch(gh: Gh) -> Snapshot:
-    """The project's items and the open issues of every tracked repository. A project GitHub refuses is reported,
-    not fatal."""
+    """The project's items and the open issues of every tracked repository, with each repository's tree and
+    docs/now.md. A project GitHub refuses is reported, not fatal; a tree or page it refuses skips its rule."""
     repos = tracked_repos(gh)
+    trees = {repo: tree for repo in repos if (tree := fetch_tree(gh, repo)) is not None}
+    now_page = fetch_now_page(gh)
     issues = []
     for repo in repos:
         owner, name = repo.split("/")
@@ -634,7 +897,7 @@ def fetch(gh: Gh) -> Snapshot:
     except (subprocess.CalledProcessError, KeyError, TypeError) as error:
         detail = getattr(error, "stderr", None) or str(error)
         last = detail.strip().splitlines()[-1] if detail else "error"
-        return Snapshot(None, None, [], issues, project_error=last, repos=repos)
+        return Snapshot(None, None, [], issues, project_error=last, repos=repos, now_page=now_page, trees=trees)
     project = first["organization"]["projectV2"]
     status = project["field"]
     items = []
@@ -666,6 +929,8 @@ def fetch(gh: Gh) -> Snapshot:
         issues,
         repos=repos,
         priority_field=(priority["id"], priorities) if priority.get("id") else None,
+        now_page=now_page,
+        trees=trees,
     )
 
 
@@ -827,15 +1092,32 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("check")
+    n = sub.add_parser("now")
+    n.add_argument("--write", action="store_true", help=f"fill the block of {NOW_PAGE} in the working tree")
     s = sub.add_parser("sync")
     s.add_argument("--run-url", required=True)
     s.add_argument("--comment", action="store_true")
     args = parser.parse_args(argv)
 
     snap = fetch(run_gh)
+    if args.command == "now":
+        if snap.project_id is None:
+            raise SystemExit(f"The project could not be read: {snap.project_error}")
+        plan = board_plan(snap)
+        if not args.write:
+            print(render_now(plan))
+            return 0
+        page = Path(__file__).resolve().parents[2] / NOW_PAGE
+        page.write_text(write_now(page.read_text(), plan))
+        print(f"{NOW_PAGE} follows the board")
+        return 0
     report = check(snap, datetime.now(UTC))
     if args.command == "check":
-        print(render(report, "(local)"))
+        print(
+            render(report, "(local)")
+            if report.breaches or report.fixes
+            else "Every open item follows docs/tracking.md."
+        )
         return 0
     report.fixes = apply_fixes(run_gh, snap, report.fixes)
     outcome = sync(run_gh, report, args.run_url, args.comment)
