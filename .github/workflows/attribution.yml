@@ -26,6 +26,6 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: oktoplus-ai/platform/.github/actions/org-checks@60df80db9a95aa1e42eff2ec97f72dc31c831b54  # platform main
+      - uses: oktoplus-ai/platform/.github/actions/org-checks@8c6a1c04afb8ebc8869a961eb7e99f2a57660cf7  # platform main
         with:
           check: attribution
