@@ -2,15 +2,15 @@
   "$comment": [
     "The facts the docs own, which the plugins' skills, agents, references and output style point to and never restate. tests/test_references.py reads this file and fails when a plugin text matches a pattern, naming the owner to point to instead.",
     "Why: a copied fact goes stale the day its owner changes, and an agent then acts on the copy. A skill keeps the steps and the checks; the owner keeps the facts.",
-    "repository: the repository whose paths the owners are. Its CI runs the verify action, which checks each owner still exists there.",
+    "repository: the repository whose paths a fact's owners are. tests/test_references.py checks each owner in oktoplus-ai/agents in its own CI, and each owner in a consumer when the verify action runs there, so a fact whose owner is a platform file is checked only in platform.",
     "patterns are Python regular expressions, matched case-insensitive against the whole text, code spans included. Write each one for the wording a copy takes, so a bare pointer to the owner ('the rules in ADR 0005') passes.",
-    "kind 'status' runs the sentence check in test_references.py (an issue number or a replaced provider beside a word like 'until' or 'still'). kind 'copy-rules' fails a text that quotes two or more of the banned claims in rules/copy-rules.json, which is a copy of the list. owner is one path or a list of paths.",
+    "kind 'status' runs the sentence check in test_references.py (an issue number or a replaced provider beside a word like 'until' or 'still'). kind 'copy-rules' fails a text that quotes two or more of the banned claims in rules/copy-rules.json, which is a copy of the list. owner is one path or a list of paths, all in the fact's repository.",
     "Add a fact here when a review finds it copied into a plugin, with a caught example and an allowed one. Both lists run in the test."
   ],
-  "repository": "oktoplus-ai/platform",
   "facts": [
     {
       "fact": "Where work stands: in-flight issues, what the code still carries, what a replaced provider left",
+      "repository": "oktoplus-ai/platform",
       "owner": [
         "docs/now.md",
         "docs/decisions.md"
@@ -19,11 +19,13 @@
     },
     {
       "fact": "The client copy rules: banned claims in both languages",
-      "owner": "vendor/agents/plugins/oktoplus/rules/copy-rules.json",
+      "repository": "oktoplus-ai/agents",
+      "owner": "rules/copy-rules.json",
       "kind": "copy-rules"
     },
     {
       "fact": "The ten invariants",
+      "repository": "oktoplus-ai/platform",
       "owner": "CLAUDE.md",
       "patterns": [
         "never (?:holds?|moves?) (?:funds|money)",
@@ -42,6 +44,7 @@
     },
     {
       "fact": "The schema rules of the business database: keys, timestamps, foreign keys, constraints",
+      "repository": "oktoplus-ai/platform",
       "owner": "backend/services/business/docs/architecture.md",
       "patterns": [
         "on delete (?:restrict|cascade)",
@@ -58,6 +61,7 @@
     },
     {
       "fact": "Row-level security: the settings a policy reads, the dossier policy, the restrictive supplier and insurer policy",
+      "repository": "oktoplus-ai/platform",
       "owner": "docs/adr/0005-row-level-security.md",
       "patterns": [
         "app\\.(?:organization_id|user_id|subject|dossier_ids)",
@@ -73,6 +77,7 @@
     },
     {
       "fact": "Which tables refuse change in the database itself",
+      "repository": "oktoplus-ai/platform",
       "owner": "backend/services/business/docs/architecture.md",
       "patterns": [
         "(?:facts|journal_entries|journal_heads|piece_versions|consents)`?,? (?:and |\\(|`)[^.\\n]{0,80}(?:append-only|insert-only|never updated)",
@@ -87,6 +92,7 @@
     },
     {
       "fact": "The model providers and the identity provider, current and replaced",
+      "repository": "oktoplus-ai/platform",
       "owner": [
         "docs/adr/0035-claude-everywhere.md",
         "docs/adr/0024-self-hosted-keycloak.md"
@@ -109,6 +115,7 @@
     },
     {
       "fact": "The roles and who may do what",
+      "repository": "oktoplus-ai/platform",
       "owner": "docs/permissions/matrix.json",
       "patterns": [
         "\\b(?:fifteen|nineteen|\\d{2}) (?:narrow )?roles\\b",
@@ -123,6 +130,7 @@
     },
     {
       "fact": "What the companion may say about itself, and the fixed answer to a direct question",
+      "repository": "oktoplus-ai/platform",
       "owner": "docs/decisions.md",
       "patterns": [
         "une personne v[eé]rifie",
@@ -140,6 +148,7 @@
     },
     {
       "fact": "The guardrails of the AI",
+      "repository": "oktoplus-ai/platform",
       "owner": "docs/architecture/ai.md",
       "patterns": [
         "kill switch per skill",
@@ -155,6 +164,7 @@
     },
     {
       "fact": "The contract conventions: errors, lists, idempotency, tickets",
+      "repository": "oktoplus-ai/platform",
       "owner": "contracts/src/common.py",
       "patterns": [
         "problem\\+json",
@@ -171,6 +181,7 @@
     },
     {
       "fact": "The brand: colours, typefaces, figures",
+      "repository": "oktoplus-ai/platform",
       "owner": "docs/brand/BRAND.md",
       "patterns": [
         "plus jakarta sans",
@@ -186,6 +197,7 @@
     },
     {
       "fact": "What a paid run costs and what it spent before",
+      "repository": "oktoplus-ai/platform",
       "owner": "backend/services/assistant/docs/06-cross-cutting.md",
       "patterns": [
         "\\d+(?:\\.\\d+)? ?usd\\b"
@@ -199,6 +211,7 @@
     },
     {
       "fact": "Which paths need the code owner's review",
+      "repository": "oktoplus-ai/platform",
       "owner": ".github/CODEOWNERS",
       "patterns": [
         "code.?owner[^.\\n]{0,40}`(?:infra|deploy|\\.github|identity)/`"
@@ -212,6 +225,7 @@
     },
     {
       "fact": "Team access and vendor seats",
+      "repository": "oktoplus-ai/platform",
       "owner": "docs/runbooks/staging.md",
       "patterns": [
         "sentry seat",
