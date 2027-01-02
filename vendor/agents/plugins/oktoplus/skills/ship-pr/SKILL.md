@@ -40,7 +40,8 @@ hold in every repository are [platform's CONTRIBUTING.md](https://github.com/okt
    on the pull request has finished, not only `ci-ok`. Then squash-merge pinned to the commit the checks ran on:
    `gh pr merge <n> --squash --match-head-commit <head sha>`. If the branch is behind, update it
    (`gh pr update-branch <n>`), wait for the checks again and retry. Dependabot pull requests are merged the same
-   way. Never merge red or pending, never `--admin`, never `--no-verify`, never force-push a shared branch. Nobody
+   way. An agents bump from the release app already has auto-merge on and merges itself once green; do not merge it
+   by hand. If it is behind, update its branch and let it merge. Never merge red or pending, never `--admin`, never `--no-verify`, never force-push a shared branch. Nobody
    waits for a person to merge a green pull request. A red check is the `fix-red-ci` skill's job.
 
    If you cannot push or merge in this repository (`gh api repos/{owner}/{repo} --jq .permissions.push`, which
