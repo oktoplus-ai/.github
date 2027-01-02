@@ -35,9 +35,11 @@ name: Tracking
 # Token. An org project cannot be read or written with a workflow's own token, so the job mints an installation token
 # of the `OktoPlus tracking` GitHub App, installed on every repository. Its key is the only secret of the calling
 # repository's `tracking` environment, limited to main, and its client ID the organisation variable
-# TRACKING_APP_CLIENT_ID (platform's infra/github/README.md, "The tracking app"). Until a repository has them, a run
-# from platform uses its own token and says in the pinned issue that it could not read the project; a run from any
-# other repository skips with a notice, because its own token cannot reach platform's pinned issue.
+# TRACKING_APP_CLIENT_ID (platform's infra/github/README.md, "The tracking app"). A repository the client ID is not
+# shared with skips with a notice, because its own token cannot reach platform's pinned issue; platform without it
+# uses its own token and says in the pinned issue that it could not read the project. A repository that has the client
+# ID but no key fails, on purpose: platform's Terraform shares the client ID with every repository that has a tracking
+# environment, so a missing key is a broken setup, and a red run says so where a skip would hide it.
 
 on:
   workflow_call:
