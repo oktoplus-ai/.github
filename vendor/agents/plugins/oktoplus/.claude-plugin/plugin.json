@@ -1,6 +1,6 @@
 {
   "name": "oktoplus",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "The OktoPlus team's setup for every repository: the guard hooks (secrets, attribution, identity, merges, client copy, diagrams), the session orientation, the shipping, issue, review, CI, incident and docs workflows, and the security and copy reviewers",
   "author": {
     "name": "OktoPlus engineering (Carabane Partners SAS)"
