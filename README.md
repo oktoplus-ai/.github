@@ -39,7 +39,7 @@ and its workflows run the checks from that copy on `main`.
 
 | Workflow | What it holds | How it runs |
 | :--- | :--- | :--- |
-| [`org-pull-request.yml`](.github/workflows/org-pull-request.yml) | Every commit is a teammate's own with no AI attribution, the pull request names its issue, no file names a replaced design or states a retired rule, the Tracking caller matches every repository's, and the repository carries this release unchanged | Required on every pull request of every repository by the organisation's ruleset, from this repository's `main`. No pull request can change or skip it (it arrives in the next pull request, once this copy is on `main`) |
+| [`org-pull-request.yml`](.github/workflows/org-pull-request.yml) | Every commit is a teammate's own with no AI attribution, the pull request names its issue, no file names a replaced design or states a retired rule, the Tracking caller matches every repository's, and the repository carries this release unchanged | Required on every pull request of every repository by the organisation's ruleset, from this repository's `main`. No pull request can change or skip it |
 | [`attribution.yml`](.github/workflows/attribution.yml) | No issue, comment, review or release credits an AI | Called by each repository's workflow on those events |
 | [`tracking.yml`](.github/workflows/tracking.yml) | The plan follows platform's `docs/tracking.md`, on the repository's own issue events | Called by each repository's workflow on issue events and `workflow_dispatch`, passing the tracking app's key by name |
 

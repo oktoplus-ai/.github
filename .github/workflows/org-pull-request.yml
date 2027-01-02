@@ -1,0 +1,146 @@
+name: Organisation checks
+
+# The pull request checks of every OktoPlus repository. The organisation's ruleset "Organisation checks" (platform's
+# infra/github) requires this workflow on the default branch of every repository, current and future, and GitHub runs
+# it from this repository's main branch, never from the pull request. So no pull request can change or skip it, and a
+# repository's own ci.yml has no say.
+#
+# - authorship: every commit is a teammate's own, and nothing in the commits, title, description or branch credits
+#   an AI
+# - issue-link: the description names its issue with Closes, Fixes or Refs #N (or oktoplus-ai/<repo>#N)
+# - stale-terms: no CLAUDE.md or skill names a replaced design, and no file states a retired rule
+# - tracking-caller: the repository's Tracking caller, if it has one, has the triggers and key every caller has
+# - agents: the repository carries the agents release this repository carries, unchanged, and its settings load it
+#
+# Each job runs the checks from the oktoplus-ai/agents release carried here (vendor/agents/org-checks/), checked out
+# from main, so the checks, the guard patterns they import and the rules they read are one release, the same one every
+# repository's guard runs. It runs on pull_request, never pull_request_target, with a read-only token. The title and
+# description are read when a job runs, and editing them runs it again.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: org-checks-${{ github.repository }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  ORG: ${{ github.workspace }}/.org/vendor/agents
+
+jobs:
+  authorship:
+    name: Commits are a teammate's own, with no AI attribution
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: oktoplus-ai/.github
+          ref: main
+          path: .org
+          persist-credentials: false
+      - name: authorship
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: python3 -I "$ORG/org-checks/authorship.py" "$REPO" "$PR"
+
+  issue-link:
+    name: The pull request names its issue
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: oktoplus-ai/.github
+          ref: main
+          path: .org
+          persist-credentials: false
+      - name: issue link
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: python3 -I "$ORG/org-checks/issue_link.py" "$REPO" "$PR"
+
+  stale-terms:
+    name: No replaced design or retired rule
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          path: repo
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: oktoplus-ai/.github
+          ref: main
+          path: .org
+          persist-credentials: false
+      - name: stale terms
+        working-directory: repo
+        run: python3 -I "$ORG/org-checks/check_stale_terms.py"
+
+  tracking-caller:
+    name: The Tracking caller matches every repository's
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          path: repo
+          persist-credentials: false
+          sparse-checkout: .github/workflows
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: oktoplus-ai/.github
+          ref: main
+          path: .org
+          persist-credentials: false
+      - name: tracking caller
+        working-directory: repo
+        env:
+          REPO: ${{ github.repository }}
+        run: python3 -I "$ORG/org-checks/tracking_caller.py" "$REPO"
+
+  agents:
+    name: The agent setup is the organisation's release, unchanged
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          path: repo
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: oktoplus-ai/.github
+          ref: main
+          path: .org
+          persist-credentials: false
+      - name: agent setup
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: python3 -I "$ORG/org-checks/agents_setup.py" "$REPO" repo "$ORG" "$PR"
